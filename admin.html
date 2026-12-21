@@ -72,6 +72,7 @@ textarea{resize:vertical;min-height:70px}
 <div class="tabs" role="tablist">
 <button data-tab="texts" class="on">Texts & prices</button>
 <button data-tab="builds">Past builds</button>
+<button data-tab="planner">Price planner</button>
 <button data-tab="enquiries">Enquiries</button>
 <button data-tab="bookings">Bookings</button>
 <button data-tab="settings">Settings</button>
@@ -81,6 +82,7 @@ textarea{resize:vertical;min-height:70px}
 
 <section id="tab-texts"></section>
 <section id="tab-builds" class="hidden"></section>
+<section id="tab-planner" class="hidden"></section>
 
 <section id="tab-enquiries" class="hidden">
 <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Enquiries</h2>
@@ -270,7 +272,36 @@ function renderBuilds(){
     },()=>({title:'New build',text:'',photos:[]}),'Build')
   );
 }
-function renderAll(){renderTexts();renderBuilds()}
+
+// ---------- price planner ----------
+const DEFAULT_PLANNER={"range": 10, "note": "This is a rough estimate. Your final price depends on your van and the details we agree on the call.", "sizes": [{"key": "small", "name": "Small van", "examples": "e.g. Mitsubishi Express, Hiace short"}, {"key": "medium", "name": "Medium van", "examples": "e.g. Hiace LWB, Transit mid roof"}, {"key": "large", "name": "Large van", "examples": "e.g. Transit or Sprinter high roof"}], "groups": [{"title": "Kitchen", "help": "Cooking area: worktop, storage and cooker", "type": "one", "options": [{"name": "Budget", "small": 700, "medium": 900, "large": 1050}, {"name": "Standard", "small": 1000, "medium": 1250, "large": 1500}, {"name": "Pro", "small": 1500, "medium": 1900, "large": 2250}, {"name": "Lux", "small": "", "medium": "", "large": 3250}]}, {"title": "Bed", "help": "A fixed bed is always ready. A fold-out bed frees up space in the day.", "type": "one", "options": [{"name": "Fixed bed · Budget", "small": 800, "medium": 1000, "large": 1200}, {"name": "Fixed bed · Standard", "small": 1000, "medium": 1250, "large": 1500}, {"name": "Fixed bed · Pro", "small": 1500, "medium": 1900, "large": 2250}, {"name": "Fixed bed · Lux", "small": "", "medium": "", "large": 3250}, {"name": "Fold-out bed · Budget", "small": 1200, "medium": 1500, "large": 1800}, {"name": "Fold-out bed · Standard", "small": 1500, "medium": 1900, "large": 2250}, {"name": "Fold-out bed · Pro", "small": 1800, "medium": 2250, "large": 2700}, {"name": "Fold-out bed · Lux", "small": "", "medium": "", "large": 3700}]}, {"title": "Power", "help": "Batteries, solar and charging. Bigger systems run a fridge and devices for longer off-grid.", "type": "one", "options": [{"name": "Budget", "small": 500, "medium": 650, "large": 750}, {"name": "Standard", "small": 800, "medium": 1000, "large": 1200}, {"name": "Pro", "small": 1400, "medium": 1750, "large": 2100}, {"name": "Lux", "small": "", "medium": "", "large": 3100}]}, {"title": "Water", "help": "Fresh water tank and tap", "type": "one", "options": [{"name": "Basic", "small": 300, "medium": 400, "large": 450}, {"name": "Pro", "small": 600, "medium": 750, "large": 900}]}, {"title": "Inside kitchen", "help": "A kitchen inside the van, usable in any weather", "type": "one", "options": [{"name": "Budget", "small": "", "medium": 500, "large": 600}, {"name": "Pro", "small": "", "medium": 1200, "large": 1450}, {"name": "Lux", "small": "", "medium": "", "large": 2450}]}, {"title": "Extras", "help": "Add as many as you like", "type": "many", "options": [{"name": "Roof air vent", "small": 800, "medium": 1000, "large": 1200}, {"name": "Outside kitchen", "small": "", "medium": 0, "large": 0}, {"name": "Air conditioning", "small": "", "medium": "", "large": 3000}, {"name": "Indoor shower", "small": "", "medium": "", "large": 5000}]}]};
+function renderPlanner(){
+  const t=$('tab-planner');const P=C.planner;
+  const price=(o,k,label)=>h('label',{style:'margin:0'},label,h('input',{type:'number',min:0,step:50,inputMode:'numeric',value:o[k]===''||o[k]==null?'':o[k],placeholder:'not offered',
+    on:{input:e=>{o[k]=e.target.value===''?'':Number(e.target.value);markDirty()}}}));
+  const sizeNames=()=>P.sizes.map(z=>z.name.replace(/ van$/i,''));
+  t.replaceChildren(
+    h('h2',{},'Price planner'),
+    h('p',{className:'hint'},'Customers pick options on the homepage and see a price range. Leave a price empty to hide that option for a van size. Prices are in AUD.'),
+    h('div',{className:'box'},
+      h('label',{},'Range shown to customers (± %)',h('input',{type:'number',min:0,max:50,value:P.range,on:{input:e=>{P.range=Number(e.target.value)||0;markDirty()}}})),
+      field(P,'note','Small print under the estimate',{area:true,rows:2})),
+    h('h2',{},'Van sizes'),
+    ...P.sizes.map(z=>h('div',{className:'box'},h('div',{className:'row2'},field(z,'name','Name'),field(z,'examples','Examples')))),
+    h('h2',{},'Options'),
+    listEditor(P.groups,g=>h('div',{},
+      h('div',{className:'row2'},field(g,'title','Category name'),
+        h('label',{},'Customers can pick',h('select',{on:{change:e=>{g.type=e.target.value;markDirty()}}},
+          h('option',{value:'one',selected:g.type!=='many'},'One option (or none)'),h('option',{value:'many',selected:g.type==='many'},'Any number of options')))),
+      field(g,'help','Short explanation',{area:true,rows:2}),
+      h('label',{},'Choices and prices'),
+      listEditor(g.options,o=>h('div',{},field(o,'name','Name'),
+        h('div',{style:'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px'},...P.sizes.map((z,i)=>price(o,z.key,sizeNames()[i])))),
+        ()=>({name:'New choice',small:'',medium:'',large:''}),'Choice')
+    ),()=>({title:'New category',help:'',type:'one',options:[]}),'Category')
+  );
+}
+function renderAll(){if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}renderTexts();renderBuilds();renderPlanner()}
 
 // ---------- enquiries & bookings (Google Sheet) ----------
 const STATUSES=['New','Link sent','Booked','Replied','Done'];
