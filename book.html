@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Book a FaceTime call | Kamppis</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#0E4A55;--ink:#14313A;--sand:#F6EEE1;--card:#FFFBF4;--coral:#F28A5B;--rust:#B0441F;--muted:#3E5A61;--line:#D9CDB8}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--sand);color:var(--ink)}
+input,textarea,button{font:inherit}
+header{background:var(--teal);color:var(--sand);padding:18px 20px}
+header a{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:26px;color:var(--sand);text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+h1{font-family:'Bricolage Grotesque',sans-serif;font-size:36px;line-height:1.1;margin:0 0 10px}
+.lead{font-size:17px;line-height:1.6;color:var(--muted);margin:0 0 24px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.1em;color:var(--rust);margin:0 0 12px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:0 -4px;padding-left:4px}
+.day{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;text-align:center;cursor:pointer;min-width:74px;color:var(--ink)}
+.day b{display:block;font-size:20px}
+.day span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.day.on{background:var(--teal);border-color:var(--teal);color:var(--sand)}.day.on span{color:#D7E6E4}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:14px}
+.time{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px 6px;font-weight:600;cursor:pointer;color:var(--ink)}
+.time.on{background:var(--coral);border-color:var(--coral)}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;margin-bottom:14px}
+input,textarea{padding:13px 14px;border:1.5px solid #B9C9C6;border-radius:12px;background:#fff;font-size:16px}
+.go{width:100%;background:var(--teal);color:var(--sand);border:0;padding:16px;border-radius:999px;font-size:16px;font-weight:600;cursor:pointer}
+.go:disabled{opacity:.5}
+.hint{font-size:13px;color:var(--muted);line-height:1.5}
+.err{color:var(--rust);font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{display:inline-block;padding:12px 18px;border-radius:999px;font-weight:600;text-decoration:none;background:var(--coral);color:var(--ink)}
+.btn.light{background:#E9E0D0}
+.hidden{display:none}
+.big{font-family:'Bricolage Grotesque',sans-serif;font-size:24px;margin:6px 0}
+</style>
+</head>
+<body>
+<header><a href="./" id="brand">Kamppis</a></header>
+<main>
+<div id="loading" class="hint">Loading available times…</div>
+<div id="error" class="hidden"><h1>Hmm.</h1><p class="lead err" id="errtext"></p><p class="lead">You can always email <a id="errmail" href="#"></a>.</p></div>
+
+<div id="picker" class="hidden">
+<h1 id="hello">Book a FaceTime call</h1>
+<p class="lead">Pick a time for a quick FaceTime call about your van. Times are shown in your time zone: <b id="tzname"></b>.</p>
+<div class="box">
+<h2>1. Pick a day</h2>
+<div class="days" id="days"></div>
+<div class="times" id="times"></div>
+<p class="hint hidden" id="nodays">No free times right now. Please reply to our email and we'll find one.</p>
+</div>
+<form class="box hidden" id="form">
+<h2>2. Confirm</h2>
+<p class="big" id="chosen"></p>
+<label>Phone number or Apple ID email for FaceTime<input name="facetime" required maxlength="120" autocomplete="tel" placeholder="+61 4xx xxx xxx"></label>
+<label>Anything we should know before the call? (optional)<textarea name="note" rows="3" maxlength="1000"></textarea></label>
+<button class="go" type="submit">Book this time</button>
+<p class="err" id="formerr"></p>
+</form>
+</div>
+
+<div id="done" class="hidden">
+<h1>You're booked in!</h1>
+<div class="box">
+<p class="big" id="donewhen"></p>
+<p class="lead" style="margin:0" id="donetext"></p>
+<div class="btns"><a class="btn" id="ics" download="kamppis-facetime.ics" href="#">Add to calendar</a><a class="btn light" id="gcal" target="_blank" rel="noopener" href="#">Google Calendar</a></div>
+</div>
+<p class="hint">We've also emailed you a confirmation. Need to change the time? Just reply to that email.</p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const token=new URLSearchParams(location.search).get('t')||'';
+const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+let API='',SLOT=30,picked=null,brand='Kamppis',email='';
+const dayKey=d=>d.toLocaleDateString('en-CA');
+const fmtDay=d=>d.toLocaleDateString(undefined,{weekday:'short'});
+const fmtTime=d=>d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+const fmtLong=d=>d.toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+function fail(msg){$('loading').classList.add('hidden');$('picker').classList.add('hidden');$('error').classList.remove('hidden');$('errtext').textContent=msg;$('errmail').textContent=email;$('errmail').href='mailto:'+email}
+function call(params){return fetch(API+'?'+new URLSearchParams(params)).then(r=>r.json())}
+
+fetch('content.json?v='+Date.now()).then(r=>r.json()).then(c=>{
+  brand=c.brand||brand;email=c.email||'';API=c.formEndpoint||'';
+  $('brand').textContent=brand;document.title='Book a FaceTime call | '+brand;
+  if(!API)return fail('Booking is not available right now.');
+  if(!token)return fail('This page needs the booking link from our email.');
+  return call({action:'slots',t:token}).then(d=>{
+    if(d.error)return fail(d.error);
+    SLOT=d.slot||30;
+    if(d.booking)return showDone(new Date(d.booking.start),new Date(d.booking.end),true);
+    $('hello').textContent='Hi '+d.name+', book your FaceTime call';
+    $('tzname').textContent=tz||'your local time';
+    drawSlots(d.slots.map(s=>new Date(s)));
+    $('loading').classList.add('hidden');$('picker').classList.remove('hidden');
+  });
+}).catch(()=>fail('Could not load the booking page. Please check your connection and try again.'));
+
+function drawSlots(slots){
+  const byDay={};slots.forEach(s=>{(byDay[dayKey(s)]=byDay[dayKey(s)]||[]).push(s)});
+  const keys=Object.keys(byDay).sort();
+  $('nodays').classList.toggle('hidden',keys.length>0);
+  $('days').replaceChildren(...keys.map((k,i)=>{
+    const d=byDay[k][0];const b=document.createElement('button');b.type='button';b.className='day';
+    const s1=document.createElement('span');s1.textContent=fmtDay(d);
+    const s2=document.createElement('b');s2.textContent=d.getDate();
+    const s3=document.createElement('span');s3.textContent=d.toLocaleDateString(undefined,{month:'short'});
+    b.append(s1,s2,s3);
+    b.onclick=()=>{document.querySelectorAll('.day').forEach(x=>x.classList.remove('on'));b.classList.add('on');drawTimes(byDay[k])};
+    return b;
+  }));
+  if(keys.length)$('days').firstChild.click();
+}
+function drawTimes(list){
+  $('times').replaceChildren(...list.map(s=>{
+    const b=document.createElement('button');b.type='button';b.className='time';b.textContent=fmtTime(s);
+    b.onclick=()=>{document.querySelectorAll('.time').forEach(x=>x.classList.remove('on'));b.classList.add('on');picked=s;
+      $('chosen').textContent=fmtLong(s);$('form').classList.remove('hidden');$('formerr').textContent='';$('form').scrollIntoView({behavior:'smooth',block:'start'})};
+    return b;
+  }));
+}
+$('form').onsubmit=e=>{
+  e.preventDefault();if(!picked)return;
+  const f=e.target,btn=f.querySelector('button');btn.disabled=true;btn.textContent='Booking…';$('formerr').textContent='';
+  call({action:'book',t:token,start:picked.toISOString(),facetime:f.facetime.value,note:f.note.value,tz})
+  .then(d=>{
+    if(d.ok)return showDone(new Date(d.start),new Date(d.end),false,f.facetime.value);
+    if(d.booking)return showDone(new Date(d.booking.start),new Date(d.booking.end),true);
+    $('formerr').textContent=d.error||'Something went wrong. Please try again.';btn.disabled=false;btn.textContent='Book this time';
+    if(d.taken)call({action:'slots',t:token}).then(x=>{if(x.slots){drawSlots(x.slots.map(s=>new Date(s)));$('form').classList.add('hidden')}});
+  }).catch(()=>{$('formerr').textContent='Could not reach the booking system. Please try again.';btn.disabled=false;btn.textContent='Book this time'});
+};
+function showDone(start,end,already,ft){
+  $('loading').classList.add('hidden');$('picker').classList.add('hidden');$('done').classList.remove('hidden');
+  if(already)document.querySelector('#done h1').textContent='Your call is already booked';
+  $('donewhen').textContent=fmtLong(start);
+  $('donetext').textContent=ft?`Marcus will FaceTime you on ${ft}. It takes about ${SLOT} minutes.`:`It takes about ${SLOT} minutes.`;
+  const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  const title='FaceTime call with '+brand;
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Kamppis//Bookings//EN','BEGIN:VEVENT','UID:'+z(start)+'-'+token.slice(0,8)+'@kamppis','DTSTAMP:'+z(new Date()),'DTSTART:'+z(start),'DTEND:'+z(end),'SUMMARY:'+title,'LOCATION:FaceTime','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  $('ics').href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  $('gcal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+z(start)+'/'+z(end)+'&location=FaceTime';
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>

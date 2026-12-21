@@ -14,7 +14,7 @@ input,textarea,select,button{font:inherit}
 header{background:var(--teal);color:var(--sand);padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 header b{font-family:'Bricolage Grotesque',sans-serif;font-size:24px}
 header a{color:var(--sand);font-size:14px}
-.tabs{display:flex;gap:6px;padding:12px 16px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .tabs button{border:0;background:none;padding:10px 14px;border-radius:999px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
 .tabs button.on{background:var(--teal);color:var(--sand)}
 main{max-width:900px;margin:0 auto;padding:20px 16px}
@@ -22,7 +22,7 @@ h2{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;margin:28px 0 12p
 h2:first-child{margin-top:4px}
 .box{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
 label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted)}
-input[type=text],input[type=password],input[type=email],input[type=url],textarea,select{padding:11px 12px;border:1.5px solid #B9C9C6;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;width:100%}
+input[type=text],input[type=password],input[type=email],input[type=url],input[type=number],textarea,select{padding:11px 12px;border:1.5px solid #B9C9C6;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;width:100%}
 textarea{resize:vertical;min-height:70px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
@@ -62,6 +62,7 @@ textarea{resize:vertical;min-height:70px}
 <button data-tab="texts" class="on">Texts & prices</button>
 <button data-tab="builds">Past builds</button>
 <button data-tab="enquiries">Enquiries</button>
+<button data-tab="bookings">Bookings</button>
 <button data-tab="settings">Settings</button>
 </div>
 <main>
@@ -72,9 +73,11 @@ textarea{resize:vertical;min-height:70px}
 
 <section id="tab-enquiries" class="hidden">
 <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Enquiries</h2>
-<div class="row"><select id="enqfilter" style="width:auto"><option value="">All</option><option>New</option><option>Replied</option><option>Done</option></select><button class="btn sm" id="enqreload">Refresh</button></div></div>
+<div class="row"><select id="enqfilter" style="width:auto"><option value="">All</option><option>New</option><option>Link sent</option><option>Booked</option><option>Replied</option><option>Done</option></select><button class="btn sm" id="enqreload">Refresh</button></div></div>
 <div id="enqlist"></div>
 </section>
+
+<section id="tab-bookings" class="hidden"></section>
 
 <section id="tab-settings" class="hidden">
 <h2>Settings</h2>
@@ -96,7 +99,7 @@ textarea{resize:vertical;min-height:70px}
 </section>
 </main>
 
-<div class="savebar"><span id="dirty">No changes</span><button class="btn coral" id="savebtn" disabled>Save & publish</button></div>
+<div class="savebar" id="savebar"><span id="dirty">No changes</span><button class="btn coral" id="savebtn" disabled>Save & publish</button></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -258,17 +261,23 @@ function renderBuilds(){
 }
 function renderAll(){renderTexts();renderBuilds()}
 
-// ---------- enquiries ----------
+// ---------- enquiries & bookings (Google Sheet) ----------
+const STATUSES=['New','Link sent','Booked','Replied','Done'];
+const siteBase=()=>location.origin+location.pathname;
+async function sheetCall(params){
+  const c=cfg();
+  const q=new URLSearchParams(Object.assign({key:c.enqkey,site:siteBase(),t:Date.now()},params));
+  const r=await fetch(c.enqurl+'?'+q);const d=await r.json();if(d.error)throw new Error(d.error);return d;
+}
+const sheetReady=()=>{const c=cfg();return c.enqurl&&c.enqkey};
+const notConnected=()=>h('p',{className:'hint'},'Connect your Google Sheet in Settings first.');
 let ENQ=[];
 async function loadEnq(){
-  const c=cfg(),list=$('enqlist');
-  if(!c.enqurl||!c.enqkey){list.replaceChildren(h('p',{className:'hint'},'Connect your Google Sheet in Settings to see enquiries here. Until then, enquiries arrive by email.'));return}
+  const list=$('enqlist');
+  if(!sheetReady()){list.replaceChildren(notConnected());return}
   list.replaceChildren(h('p',{className:'hint'},'Loading…'));
-  try{
-    const r=await fetch(c.enqurl+'?key='+encodeURIComponent(c.enqkey)+'&t='+Date.now());
-    const d=await r.json();if(d.error)throw new Error(d.error);
-    ENQ=d.enquiries||[];drawEnq();
-  }catch(e){list.replaceChildren(h('p',{className:'err'},'Could not load enquiries: '+e.message))}
+  try{ENQ=(await sheetCall({})).enquiries||[];drawEnq()}
+  catch(e){list.replaceChildren(h('p',{className:'err'},'Could not load enquiries: '+e.message))}
 }
 function drawEnq(){
   const f=$('enqfilter').value,list=$('enqlist');
@@ -278,17 +287,87 @@ function drawEnq(){
   if(!rows.length){list.replaceChildren(h('p',{className:'hint'},'No enquiries yet.'));return}
   list.replaceChildren(...rows.map(e=>{
     const sel=h('select',{style:'width:auto',on:{change:async ev=>{const v=ev.target.value;sel.disabled=true;
-      try{const c=cfg();const r=await fetch(`${c.enqurl}?key=${encodeURIComponent(c.enqkey)}&action=status&row=${e.row}&status=${v}`);const d=await r.json();if(d.error)throw new Error(d.error);e.status=v;drawEnq()}catch(err){alert('Could not update: '+err.message);sel.disabled=false}}}},
-      ['New','Replied','Done'].map(s=>h('option',{value:s,selected:s===e.status},s)));
+      try{await sheetCall({action:'status',row:e.row,status:v});e.status=v;drawEnq()}catch(err){alert('Could not update: '+err.message);sel.disabled=false}}}},
+      STATUSES.map(s=>h('option',{value:s,selected:s===e.status},s)));
     const when=new Date(e.received);
-    return h('div',{className:'enq '+e.status},
+    let action=null;
+    if(e.bookedFor){
+      action=h('p',{className:'okmsg',style:'margin:10px 0 0'},'FaceTime booked: '+new Date(e.bookedFor).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));
+    }else{
+      const btn=h('button',{className:'btn coral sm',on:{click:async()=>{
+        if(!confirm(`Email ${e.name} a link to book a FaceTime call?`))return;
+        btn.disabled=true;btn.textContent='Sending…';
+        try{await sheetCall({action:'sendLink',row:e.row});if(['New','Replied'].includes(e.status))e.status='Link sent';btn.textContent='Link sent ✓';setTimeout(drawEnq,1200)}
+        catch(err){alert('Could not send: '+err.message);btn.disabled=false;btn.textContent='Send booking link'}}}},
+        e.status==='Link sent'?'Resend booking link':'Send booking link');
+      action=h('div',{className:'row',style:'margin-top:10px'},btn);
+    }
+    return h('div',{className:'enq '+e.status.replace(/\s/g,'')},
       h('div',{className:'itemhead'},h('h3',{},String(e.name)),sel),
       h('div',{className:'meta'},isNaN(when)?'':when.toLocaleString(),' · ',h('a',{href:'mailto:'+e.email+'?subject='+encodeURIComponent('Your van build enquiry')},String(e.email))),
       h('div',{className:'row'},e.van?h('span',{className:'pill'},'Van: '+e.van):null,e.package?h('span',{className:'pill'},'Package: '+e.package):null),
-      e.message?h('p',{},String(e.message)):null);
+      e.message?h('p',{},String(e.message)):null,action);
   }));
 }
 $('enqreload').onclick=loadEnq;$('enqfilter').onchange=drawEnq;
+
+// ---------- bookings tab ----------
+const DAYNAMES=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+async function loadBookings(){
+  const t=$('tab-bookings');
+  if(!sheetReady()){t.replaceChildren(h('h2',{},'Bookings'),notConnected());return}
+  t.replaceChildren(h('h2',{},'Bookings'),h('p',{className:'hint'},'Loading…'));
+  try{
+    const [s,b]=await Promise.all([sheetCall({action:'getSettings'}),sheetCall({action:'bookings'})]);
+    drawBookings(s.settings,b.bookings||[]);
+  }catch(e){t.replaceChildren(h('h2',{},'Bookings'),h('p',{className:'err'},'Could not load: '+e.message+'. If you just updated the script, check that you deployed a new version.'))}
+}
+function drawBookings(s,list){
+  const t=$('tab-bookings');const now=Date.now();
+  const upcoming=list.filter(b=>b.status==='Booked'&&new Date(b.end).getTime()>now);
+  const past=list.filter(b=>!upcoming.includes(b)).reverse().slice(0,20);
+  const card=b=>{
+    const st=new Date(b.start);
+    const cancel=b.status==='Booked'&&new Date(b.end).getTime()>now?h('button',{className:'btn danger sm',on:{click:async ev=>{
+      if(!confirm(`Cancel the call with ${b.name}? They get an email with a link to pick a new time.`))return;
+      ev.target.disabled=true;try{await sheetCall({action:'cancel',id:b.id});loadBookings()}catch(e){alert('Could not cancel: '+e.message);ev.target.disabled=false}}}},'Cancel'):h('span',{className:'pill'},b.status);
+    return h('div',{className:'enq'+(b.status==='Booked'?' New':'')},
+      h('div',{className:'itemhead'},h('h3',{},st.toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),cancel),
+      h('div',{className:'meta'},String(b.name),' · ',h('a',{href:'mailto:'+b.email},String(b.email))),
+      h('div',{className:'row'},h('span',{className:'pill'},'FaceTime: '+b.facetime),b.tz?h('span',{className:'pill'},'Their zone: '+b.tz):null),
+      b.note?h('p',{},String(b.note)):null);
+  };
+  // availability form
+  const f={};
+  const days=h('div',{className:'row'},DAYNAMES.map((n,i)=>h('label',{className:'check',style:'margin:0 8px 0 0'},f['d'+(i+1)]=h('input',{type:'checkbox',checked:s.days.includes(i+1)}),n)));
+  const inp=(k,label,attrs)=>h('label',{},label,f[k]=h('input',Object.assign({type:'text',value:s[k]},attrs||{})));
+  f.slot=h('select',{},[15,20,30,45,60,90].map(n=>h('option',{value:n,selected:n===s.slot},n+' minutes')));
+  f.auto=h('input',{type:'checkbox',checked:!!s.auto});
+  const msg=h('p',{className:'hint'});
+  const saveBtn=h('button',{className:'btn',on:{click:async()=>{
+    const data={tz:f.tz.value.trim(),days:DAYNAMES.map((_,i)=>i+1).filter(n=>f['d'+n].checked),start:f.start.value.trim(),end:f.end.value.trim(),
+      slot:Number(f.slot.value),ahead:Number(f.ahead.value),notice:Number(f.notice.value),
+      blocked:f.blocked.value.split(/[\s,]+/).filter(Boolean),auto:f.auto.checked};
+    saveBtn.disabled=true;msg.className='hint';msg.textContent='Saving…';
+    try{await sheetCall({action:'setSettings',data:JSON.stringify(data)});msg.className='okmsg';msg.textContent='Saved. Customers see the new times right away.'}
+    catch(e){msg.className='err';msg.textContent='Could not save: '+e.message}
+    saveBtn.disabled=false}}},'Save booking settings');
+  t.replaceChildren(
+    h('div',{className:'row',style:'justify-content:space-between'},h('h2',{},'Upcoming calls'),h('button',{className:'btn sm',on:{click:loadBookings}},'Refresh')),
+    ...(upcoming.length?upcoming.map(card):[h('p',{className:'hint'},'No calls booked yet.')]),
+    h('h2',{},'When can people book?'),
+    h('div',{className:'box'},
+      h('p',{className:'hint'},'Times below are in your time zone. Customers see them converted to their own.'),
+      inp('tz','Your time zone (e.g. Europe/Helsinki, Australia/Brisbane)'),
+      h('label',{},'Days'),days,h('div',{style:'height:12px'}),
+      h('div',{className:'row2'},inp('start','From (HH:MM)'),inp('end','Until (HH:MM)'),h('label',{},'Call length',f.slot)),
+      h('div',{className:'row2'},inp('ahead','How many days ahead can they book',{type:'number',min:1,max:90}),inp('notice','Minimum notice (hours)',{type:'number',min:0,max:168})),
+      h('label',{},'Days off (dates like 2026-12-24, separated by commas)',f.blocked=h('input',{type:'text',value:(s.blocked||[]).join(', ')})),
+      h('label',{className:'check'},f.auto,'Email the booking link automatically after every enquiry'),
+      saveBtn,msg),
+    ...(past.length?[h('h2',{},'Past and cancelled'),...past.map(card)]:[])
+  );
+}
 
 // ---------- settings & tabs ----------
 function fillSettings(){const c=cfg();$('s-token').value=c.token;$('s-repo').value=LS.get('repo');$('s-branch').value=LS.get('branch');$('s-enqurl').value=c.enqurl;$('s-enqkey').value=c.enqkey;$('s-useform').checked=!!(C&&C.formEndpoint)}
@@ -301,7 +380,7 @@ $('s-save').onclick=()=>{
   $('s-msg').className='okmsg';$('s-msg').textContent='Settings saved.';
 };
 $('s-forget').onclick=()=>{if(confirm('Remove your token and keys from this device?')){['token','repo','branch','enqurl','enqkey'].forEach(LS.del);fillSettings();$('s-msg').textContent='Removed from this device.'}};
-function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));if(n==='enquiries')loadEnq();if(n==='settings')fillSettings()}
+function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='settings')fillSettings()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 fillSettings();load();
 </script>
