@@ -229,7 +229,11 @@ function renderTexts(){
       h('div',{style:'height:10px'}),
       field(hero,'imageAlt','Photo description (for Google and screen readers)')),
     h('h2',{},'Packages and prices'),
-    listEditor(C.packages,p=>h('div',{},h('div',{className:'row2'},field(p,'name','Name'),field(p,'price','Price (e.g. from $8,000 AUD)')),field(p,'text','What it includes',{area:true}),
+    listEditor(C.packages,p=>h('div',{},h('div',{className:'row2'},field(p,'name','Name'),
+      h('label',{},'Linked to planner van size',h('select',{on:{change:e=>{p.size=e.target.value;markDirty()}}},
+        h('option',{value:'',selected:!p.size},'Not linked (use price below)'),...((C.planner&&C.planner.sizes)||[]).map(z=>h('option',{value:z.key,selected:p.size===z.key},z.name+' starter'))))),
+      h('p',{className:'hint'},'When linked, the price and the list of what is included come from the Price planner, and the card gets a "Start with this build" button.'),
+      field(p,'price','Price when not linked (e.g. from $8,000 AUD)'),field(p,'text','Short description',{area:true}),
       h('label',{className:'check'},h('input',{type:'checkbox',checked:!!p.featured,on:{change:e=>{p.featured=e.target.checked;markDirty()}}}),'Highlight this package')),
       ()=>({name:'New package',text:'',price:'from $0 AUD',featured:false}),'Package'),
     h('h2',{},'What we build'),
@@ -328,7 +332,17 @@ function renderPlanner(){
     ),()=>({title:'New category',help:'',type:'one',options:[]}),'Category')
   );
 }
-function renderAll(){if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner()}
+
+function linkPackages(){
+  if(!C.planner||!C.packages||C.packages.some(p=>p.size!==undefined))return false;
+  const keys=['small','medium','large'];
+  const oldText={'Bed, storage and basic power for short trips.':'Small van set up for weekends away.',
+    'Adds a kitchen, solar, a fridge and a surf rack.':'Medium van with power for longer trips.',
+    'Full build with a big battery bank, water system and shower.':'Large van with the basics of everything.'};
+  C.packages.forEach((p,i)=>{p.size=keys[i]||'';if(oldText[p.text])p.text=oldText[p.text];if(/^from \$[\d,]+ AUD$/.test(p.price||''))p.price=''});
+  return true;
+}
+function renderAll(){if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner()}
 
 // ---------- enquiries & bookings (Google Sheet) ----------
 const STATUSES=['New','Link sent','Booked','Replied','Done'];

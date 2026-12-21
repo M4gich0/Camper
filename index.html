@@ -95,6 +95,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;
 .pltotal button:disabled{opacity:.45;cursor:default}
 .plbar{display:none}
 @media (max-width:900px){.pltotal{position:static}.pltotal .amt{font-size:32px}.plbar{display:flex;position:sticky;bottom:12px;z-index:3;margin-top:-8px;justify-content:space-between;align-items:center;gap:10px;background:var(--coral);color:var(--ink);border-radius:999px;padding:12px 12px 12px 20px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)}.plbar a{background:var(--ink);color:var(--sand)!important;text-decoration:none;padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap}.plbar[hidden]{display:none}}
+.pkg .pksize{margin:-6px 0 0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
+.pkg.feat .pksize{color:#F9B48F}
+.pkinc{margin:0;padding-left:18px;font-size:14px;line-height:1.7;color:var(--muted)}
+.pkg.feat .pkinc{color:var(--mist)}
+.pkbtn{margin-top:auto;background:var(--teal);color:var(--sand);border:0;border-radius:999px;padding:13px 18px;font-weight:600;font-size:15px;cursor:pointer}
+.pkg.feat .pkbtn{background:var(--coral);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -193,7 +199,13 @@ function render(c){
     ${p.length>1?`<div class="thumbs">${p.slice(1).map((t,j)=>`<img loading="lazy" src="${esc(t.src)}" alt="${esc(t.alt)}">`).join('')}</div>`:''}
     <div class="body"><h3>${esc(b.title)}</h3><p>${esc(b.text)}</p></div></article>`}).join('');
   $('steps').innerHTML=c.steps.map((s,i)=>`<div class="step"><p class="n">${String(i+1).padStart(2,'0')}</p><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join('');
-  $('pkgs').innerHTML=c.packages.map(p=>`<div class="pkg${p.featured?' feat':''}"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p><p class="price">${esc(p.price)}</p></div>`).join('');
+  $('pkgs').innerHTML=c.packages.map((p,i)=>{
+    const z=p.size&&c.planner&&c.planner.sizes?c.planner.sizes.find(x=>x.key===p.size):null;
+    const price=z?'from '+money(Number(z.starter)||0)+' AUD':p.price;
+    const inc=z?c.planner.groups.map(g=>{const k=incl(g,z.key);return k>=0?g.title+': '+g.options[k].name:null}).filter(Boolean):[];
+    return `<div class="pkg${p.featured?' feat':''}"><h3>${esc(p.name)}</h3>${z?`<p class="pksize">${esc(z.name)}</p>`:''}<p>${esc(p.text)}</p>`+
+      (inc.length?`<ul class="pkinc">${inc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
+      `<p class="price">${esc(price)}</p>`+(z?`<button type="button" class="pkbtn" data-pk="${i}">Start with this build</button>`:'')+`</div>`}).join('');
   $('pkgselect').innerHTML='<option>Not sure yet</option>'+c.packages.map(p=>`<option>${esc(p.name)}</option>`).join('');
   $('qtitle').textContent=c.quote.title;$('qtext').textContent=c.quote.text;
   $('mail').textContent=c.email;$('mail').href='mailto:'+c.email;
@@ -207,7 +219,7 @@ const PL={size:null,pick:{}};
 const money=n=>'$'+Math.round(n).toLocaleString('en-AU');
 const avail=(o,size)=>o[size]!==''&&o[size]!=null&&!isNaN(Number(o[size]));
 const incl=(g,size)=>g.type==='many'?-1:g.options.findIndex(o=>o.inStarter&&o.inStarter[size]&&avail(o,size));
-function plStart(pl,size){PL.size=size;PL.pick={};pl.groups.forEach((g,gi)=>{const i=incl(g,size);if(i>=0)PL.pick[gi]=i})}
+function plStart(pl,size){PL.size=size;PL.pick={};PL.pkg=null;pl.groups.forEach((g,gi)=>{const i=incl(g,size);if(i>=0)PL.pick[gi]=i})}
 function renderPlanner(pl){
   const sec=$('planner');
   if(!pl||!pl.sizes||!pl.groups||!pl.groups.length){sec.hidden=true;return}
@@ -255,20 +267,28 @@ function renderPlanner(pl){
   let amt='Pick a van size';
   if(size)amt=up<=0?(starter?'From '+money(starter+Math.max(up,0))+' AUD':'Pick some options'):(r?money(lo)+' – '+money(hi):money(starter+up))+' AUD';
   $('plamt').textContent=amt;
-  const head=size?[size.name+(starter?' starter package: '+money(starter):'')]:[];
+  const head=size?[(PL.pkg?PL.pkg+' ('+size.name+')':size.name)+(starter?' starter package: '+money(starter):'')]:[];
   $('plsum').replaceChildren(...head.concat(lines).map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
   const ready=!!size&&(starter>0||lines.length>0);
   $('plgo').disabled=!ready;
   $('plbar').hidden=!ready;$('plbaramt').textContent=amt;
   $('plgo').onclick=()=>{
     const f=$('qform');
-    const txt='My build plan ('+size.name+'):\n- '+lines.join('\n- ')+'\nEstimate from the price planner: '+amt;
+    if(PL.pkg)[...f.elements.package.options].forEach(o=>{if(o.text===PL.pkg)o.selected=true});
+    const txt='My build plan ('+(PL.pkg?PL.pkg+', ':'')+size.name+'):\n- '+lines.join('\n- ')+'\nEstimate from the price planner: '+amt;
     f.elements.message.value=txt+(f.elements.message.value&&!f.elements.message.value.startsWith('My build plan')?'\n\n'+f.elements.message.value:'');
     $('quote').scrollIntoView({behavior:'smooth'});setTimeout(()=>f.elements.name.focus({preventScroll:true}),600);
   };
 }
 
 
+// package cards load their starter build into the planner
+$('pkgs').addEventListener('click',e=>{
+  const b=e.target.closest('.pkbtn');if(!b||!C||!C.planner)return;
+  const p=C.packages[Number(b.dataset.pk)];if(!p||!p.size)return;
+  plStart(C.planner,p.size);PL.pkg=p.name;renderPlanner(C.planner);
+  $('planner').scrollIntoView({behavior:'smooth'});
+});
 // tap a thumbnail to make it the big photo
 $('buildlist').addEventListener('click',e=>{
   const t=e.target.closest('.thumbs img');if(!t)return;
