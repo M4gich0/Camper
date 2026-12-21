@@ -54,6 +54,17 @@ textarea{resize:vertical;min-height:70px}
 .okmsg{color:var(--ok);font-weight:600}
 .hidden{display:none!important}
 .check{flex-direction:row;align-items:center;gap:8px}
+.cal{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;max-width:400px}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cdn{font-size:11px;font-weight:700;text-align:center;color:var(--muted);text-transform:uppercase;padding-bottom:4px}
+.cd{aspect-ratio:1;min-height:40px;border:0;border-radius:10px;background:#EFE8DA;font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;position:relative;padding:0}
+.cd.rest{background:none;color:#7C8B8E}
+.cd.off{background:#C2391F;color:#fff}
+.cd.today{box-shadow:inset 0 0 0 2px var(--teal)}
+.cd:disabled{opacity:.3;cursor:default}
+.cd.has::after{content:'';position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--teal)}
+.cd.off.has::after{background:#fff}
 </style>
 </head>
 <body>
@@ -322,6 +333,40 @@ async function loadBookings(){
     drawBookings(s.settings,b.bookings||[]);
   }catch(e){t.replaceChildren(h('h2',{},'Bookings'),h('p',{className:'err'},'Could not load: '+e.message+'. If you just updated the script, check that you deployed a new version.'))}
 }
+
+// ---------- days-off calendar ----------
+function dayOffCalendar(initial,workdays,bookedDays,onChange){
+  const set=new Set(initial||[]);
+  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const today=ymd(new Date());
+  [...set].forEach(k=>{if(k<today)set.delete(k)});
+  let view=new Date();view.setDate(1);
+  const wrap=h('div',{className:'cal'});
+  const draw=()=>{
+    const y=view.getFullYear(),m=view.getMonth();
+    const lead=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+    const cells=[];for(let i=0;i<lead;i++)cells.push(h('span'));
+    const wd=workdays();
+    for(let d=1;d<=n;d++){
+      const dt=new Date(y,m,d),key=ymd(dt),dow=(dt.getDay()+6)%7+1;
+      const off=set.has(key),past=key<today;
+      cells.push(h('button',{type:'button',disabled:past,
+        className:'cd'+(off?' off':'')+(wd.includes(dow)?'':' rest')+(key===today?' today':'')+(bookedDays.has(key)?' has':''),
+        'aria-pressed':String(off),'aria-label':dt.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})+(off?', day off':''),
+        on:{click:()=>{off?set.delete(key):set.add(key);draw();onChange([...set].sort())}}},String(d)));
+    }
+    const thisMonth=new Date();thisMonth.setDate(1);
+    wrap.replaceChildren(
+      h('div',{className:'calhead'},
+        h('button',{type:'button',className:'btn light sm',disabled:y===thisMonth.getFullYear()&&m===thisMonth.getMonth(),'aria-label':'Previous month',on:{click:()=>{view.setMonth(m-1);draw()}}},'‹'),
+        h('b',{},view.toLocaleDateString(undefined,{month:'long',year:'numeric'})),
+        h('button',{type:'button',className:'btn light sm','aria-label':'Next month',on:{click:()=>{view.setMonth(m+1);draw()}}},'›')),
+      h('div',{className:'calgrid'},DAYNAMES.map(x=>h('span',{className:'cdn'},x)),cells),
+      h('p',{className:'hint',style:'margin:10px 0 0'},'Tap a day to make it a day off (red). Tap again to open it. A dot means a call is booked. Grey days are not working days anyway.'));
+  };
+  draw();
+  return {el:wrap,redraw:draw,get:()=>[...set].sort()};
+}
 function drawBookings(s,list){
   const t=$('tab-bookings');const now=Date.now();
   const upcoming=list.filter(b=>b.status==='Booked'&&new Date(b.end).getTime()>now);
@@ -343,11 +388,19 @@ function drawBookings(s,list){
   const inp=(k,label,attrs)=>h('label',{},label,f[k]=h('input',Object.assign({type:'text',value:s[k]},attrs||{})));
   f.slot=h('select',{},[15,20,30,45,60,90].map(n=>h('option',{value:n,selected:n===s.slot},n+' minutes')));
   f.auto=h('input',{type:'checkbox',checked:!!s.auto});
+  const bookedDays=new Set(upcoming.map(b=>{const d=new Date(b.start);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}));
+  const calMsg=h('p',{className:'hint',style:'min-height:18px;margin:6px 0 0'});
+  let calTimer=null;
+  const cal=dayOffCalendar(s.blocked,()=>DAYNAMES.map((_,i)=>i+1).filter(n=>f['d'+n].checked),bookedDays,blocked=>{
+    calMsg.className='hint';calMsg.textContent='Saving…';clearTimeout(calTimer);
+    calTimer=setTimeout(async()=>{try{await sheetCall({action:'setSettings',data:JSON.stringify({blocked})});calMsg.className='okmsg';calMsg.textContent='Days off saved.'}catch(e){calMsg.className='err';calMsg.textContent='Could not save days off: '+e.message}},900);
+  });
+  DAYNAMES.forEach((_,i)=>f['d'+(i+1)].addEventListener('change',cal.redraw));
   const msg=h('p',{className:'hint'});
   const saveBtn=h('button',{className:'btn',on:{click:async()=>{
     const data={tz:f.tz.value.trim(),days:DAYNAMES.map((_,i)=>i+1).filter(n=>f['d'+n].checked),start:f.start.value.trim(),end:f.end.value.trim(),
       slot:Number(f.slot.value),ahead:Number(f.ahead.value),notice:Number(f.notice.value),
-      blocked:f.blocked.value.split(/[\s,]+/).filter(Boolean),auto:f.auto.checked};
+      blocked:cal.get(),auto:f.auto.checked};
     saveBtn.disabled=true;msg.className='hint';msg.textContent='Saving…';
     try{await sheetCall({action:'setSettings',data:JSON.stringify(data)});msg.className='okmsg';msg.textContent='Saved. Customers see the new times right away.'}
     catch(e){msg.className='err';msg.textContent='Could not save: '+e.message}
@@ -362,7 +415,7 @@ function drawBookings(s,list){
       h('label',{},'Days'),days,h('div',{style:'height:12px'}),
       h('div',{className:'row2'},inp('start','From (HH:MM)'),inp('end','Until (HH:MM)'),h('label',{},'Call length',f.slot)),
       h('div',{className:'row2'},inp('ahead','How many days ahead can they book',{type:'number',min:1,max:90}),inp('notice','Minimum notice (hours)',{type:'number',min:0,max:168})),
-      h('label',{},'Days off (dates like 2026-12-24, separated by commas)',f.blocked=h('input',{type:'text',value:(s.blocked||[]).join(', ')})),
+      h('label',{},'Days off'),cal.el,calMsg,h('div',{style:'height:14px'}),
       h('label',{className:'check'},f.auto,'Email the booking link automatically after every enquiry'),
       saveBtn,msg),
     ...(past.length?[h('h2',{},'Past and cancelled'),...past.map(card)]:[])
