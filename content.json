@@ -118,21 +118,24 @@
   "packages": [
     {
       "name": "Weekender",
-      "text": "Bed, storage and basic power for short trips.",
-      "price": "from $3,000 AUD",
-      "featured": false
+      "text": "Small van set up for weekends away.",
+      "price": "",
+      "featured": false,
+      "size": "small"
     },
     {
       "name": "Coastal",
-      "text": "Adds a kitchen, solar, a fridge and a surf rack.",
-      "price": "from $8,000 AUD",
-      "featured": true
+      "text": "Medium van with power for longer trips.",
+      "price": "",
+      "featured": true,
+      "size": "medium"
     },
     {
       "name": "Off-grid",
-      "text": "Full build with a big battery bank, water system and shower.",
-      "price": "from $15,000 AUD",
-      "featured": false
+      "text": "Large van with the basics of everything.",
+      "price": "",
+      "featured": false,
+      "size": "large"
     }
   ],
   "quote": {
@@ -146,17 +149,20 @@
       {
         "key": "small",
         "name": "Small van",
-        "examples": "e.g. Mitsubishi Express, Hiace short"
+        "examples": "e.g. Mitsubishi Express, Hiace short",
+        "starter": 3000
       },
       {
         "key": "medium",
         "name": "Medium van",
-        "examples": "e.g. Hiace LWB, Transit mid roof"
+        "examples": "e.g. Hiace LWB, Transit mid roof",
+        "starter": 5000
       },
       {
         "key": "large",
         "name": "Large van",
-        "examples": "e.g. Transit or Sprinter high roof"
+        "examples": "e.g. Transit or Sprinter high roof",
+        "starter": 10000
       }
     ],
     "groups": [
@@ -169,7 +175,12 @@
             "name": "Budget",
             "small": 700,
             "medium": 900,
-            "large": 1050
+            "large": 1050,
+            "inStarter": {
+              "small": true,
+              "medium": true,
+              "large": true
+            }
           },
           {
             "name": "Standard",
@@ -200,7 +211,12 @@
             "name": "Fixed bed · Budget",
             "small": 800,
             "medium": 1000,
-            "large": 1200
+            "large": 1200,
+            "inStarter": {
+              "small": true,
+              "medium": true,
+              "large": true
+            }
           },
           {
             "name": "Fixed bed · Standard",
@@ -255,7 +271,11 @@
             "name": "Budget",
             "small": 500,
             "medium": 650,
-            "large": 750
+            "large": 750,
+            "inStarter": {
+              "medium": true,
+              "large": true
+            }
           },
           {
             "name": "Standard",
@@ -286,7 +306,10 @@
             "name": "Basic",
             "small": 300,
             "medium": 400,
-            "large": 450
+            "large": 450,
+            "inStarter": {
+              "large": true
+            }
           },
           {
             "name": "Pro",
@@ -305,7 +328,10 @@
             "name": "Budget",
             "small": "",
             "medium": 500,
-            "large": 600
+            "large": 600,
+            "inStarter": {
+              "large": true
+            }
           },
           {
             "name": "Pro",
