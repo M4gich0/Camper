@@ -206,6 +206,8 @@ function render(c){
 const PL={size:null,pick:{}};
 const money=n=>'$'+Math.round(n).toLocaleString('en-AU');
 const avail=(o,size)=>o[size]!==''&&o[size]!=null&&!isNaN(Number(o[size]));
+const incl=(g,size)=>g.type==='many'?-1:g.options.findIndex(o=>o.inStarter&&o.inStarter[size]&&avail(o,size));
+function plStart(pl,size){PL.size=size;PL.pick={};pl.groups.forEach((g,gi)=>{const i=incl(g,size);if(i>=0)PL.pick[gi]=i})}
 function renderPlanner(pl){
   const sec=$('planner');
   if(!pl||!pl.sizes||!pl.groups||!pl.groups.length){sec.hidden=true;return}
@@ -218,7 +220,8 @@ function renderPlanner(pl){
   const chip=(label,sub,pressed,onclick)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',pressed?'true':'false');
     b.append(label);if(sub){const s=document.createElement('small');s.textContent=sub;b.append(s)}b.onclick=onclick;return b};
   const sc=mkStep(1,'Van size','Which van are we building in?');
-  pl.sizes.forEach(z=>sc.append(chip(z.name,z.examples,PL.size===z.key,()=>{PL.size=z.key;renderPlanner(pl)})));
+  pl.sizes.forEach(z=>{const st=Number(z.starter)||0;
+    sc.append(chip(z.name,[z.examples,st?'from '+money(st):''].filter(Boolean).join(' · '),PL.size===z.key,()=>{plStart(pl,z.key);renderPlanner(pl)}))});
   let n=2;
   if(PL.size)pl.groups.forEach((g,gi)=>{
     const opts=g.options.map((o,oi)=>({o,oi})).filter(x=>avail(x.o,PL.size));
@@ -228,32 +231,43 @@ function renderPlanner(pl){
       const set=PL.pick[gi] instanceof Set?PL.pick[gi]:(PL.pick[gi]=new Set());
       opts.forEach(({o,oi})=>c.append(chip(o.name,'',set.has(oi),()=>{set.has(oi)?set.delete(oi):set.add(oi);renderPlanner(pl)})));
     }else{
-      const cur=PL.pick[gi];
-      c.append(chip('None','',cur==null,()=>{delete PL.pick[gi];renderPlanner(pl)}));
-      opts.forEach(({o,oi})=>c.append(chip(o.name,'',cur===oi,()=>{PL.pick[gi]=oi;renderPlanner(pl)})));
+      const cur=PL.pick[gi],inc=incl(g,PL.size);
+      if(inc<0)c.append(chip('None','',cur==null,()=>{delete PL.pick[gi];renderPlanner(pl)}));
+      opts.forEach(({o,oi})=>c.append(chip(o.name,oi===inc?'Included':'',cur===oi,()=>{PL.pick[gi]=oi;renderPlanner(pl)})));
     }
   });
-  // total
-  const lines=[];let total=0;
-  if(PL.size){
+  // total = starter + upgrades
+  const size=pl.sizes.find(z=>z.key===PL.size);
+  const starter=size?Number(size.starter)||0:0;
+  const lines=[];let up=0;
+  if(size){
     pl.groups.forEach((g,gi)=>{
+      const inc=incl(g,PL.size);
       const sel=g.type==='many'?[...(PL.pick[gi]||[])]:(PL.pick[gi]!=null?[PL.pick[gi]]:[]);
-      sel.forEach(oi=>{const o=g.options[oi];if(!o||!avail(o,PL.size))return;total+=Number(o[PL.size]);lines.push(g.type==='many'?o.name:g.title+': '+o.name)});
+      sel.forEach(oi=>{const o=g.options[oi];if(!o||!avail(o,PL.size))return;
+        const base=inc>=0?Number(g.options[inc][PL.size]):0;
+        up+=Number(o[PL.size])-base;
+        lines.push((g.type==='many'?o.name:g.title+': '+o.name)+(oi===inc?' (included)':''))});
     });
   }
-  const r=(Number(pl.range)||0)/100,lo=Math.floor(total*(1-r)/100)*100,hi=Math.ceil(total*(1+r)/100)*100;
-  const size=pl.sizes.find(z=>z.key===PL.size);
-  $('plamt').textContent=!PL.size?'Pick a van size':(!lines.length?'Pick some options':(r?money(lo)+' – '+money(hi):money(total))+' AUD');
-  $('plsum').replaceChildren(...(size?[size.name,...lines]:[]).map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
-  $('plgo').disabled=!lines.length;
-  $('plbar').hidden=!lines.length;$('plbaramt').textContent=$('plamt').textContent;
+  const r=(Number(pl.range)||0)/100;
+  const lo=Math.floor((starter+up*(1-r))/100)*100,hi=Math.ceil((starter+up*(1+r))/100)*100;
+  let amt='Pick a van size';
+  if(size)amt=up<=0?(starter?'From '+money(starter+Math.max(up,0))+' AUD':'Pick some options'):(r?money(lo)+' – '+money(hi):money(starter+up))+' AUD';
+  $('plamt').textContent=amt;
+  const head=size?[size.name+(starter?' starter package: '+money(starter):'')]:[];
+  $('plsum').replaceChildren(...head.concat(lines).map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
+  const ready=!!size&&(starter>0||lines.length>0);
+  $('plgo').disabled=!ready;
+  $('plbar').hidden=!ready;$('plbaramt').textContent=amt;
   $('plgo').onclick=()=>{
     const f=$('qform');
-    const txt='My build plan ('+size.name+'):\n- '+lines.join('\n- ')+'\nEstimate from the price planner: '+$('plamt').textContent;
+    const txt='My build plan ('+size.name+'):\n- '+lines.join('\n- ')+'\nEstimate from the price planner: '+amt;
     f.elements.message.value=txt+(f.elements.message.value&&!f.elements.message.value.startsWith('My build plan')?'\n\n'+f.elements.message.value:'');
     $('quote').scrollIntoView({behavior:'smooth'});setTimeout(()=>f.elements.name.focus({preventScroll:true}),600);
   };
 }
+
 
 // tap a thumbnail to make it the big photo
 $('buildlist').addEventListener('click',e=>{
