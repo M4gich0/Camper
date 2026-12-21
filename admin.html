@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kamppis admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#0E4A55;--ink:#14313A;--sand:#F6EEE1;--card:#FFFBF4;--coral:#F28A5B;--rust:#B0441F;--muted:#4A626A;--line:#D9CDB8;--ok:#1F7A4D}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--sand);color:var(--ink);padding-bottom:96px}
+input,textarea,select,button{font:inherit}
+header{background:var(--teal);color:var(--sand);padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header b{font-family:'Bricolage Grotesque',sans-serif;font-size:24px}
+header a{color:var(--sand);font-size:14px}
+.tabs{display:flex;gap:6px;padding:12px 16px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tabs button{border:0;background:none;padding:10px 14px;border-radius:999px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--teal);color:var(--sand)}
+main{max-width:900px;margin:0 auto;padding:20px 16px}
+h2{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;margin:28px 0 12px}
+h2:first-child{margin-top:4px}
+.box{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted)}
+input[type=text],input[type=password],input[type=email],input[type=url],textarea,select{padding:11px 12px;border:1.5px solid #B9C9C6;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;width:100%}
+textarea{resize:vertical;min-height:70px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.btn{border:0;border-radius:999px;padding:10px 16px;font-weight:600;cursor:pointer;background:var(--teal);color:var(--sand);min-height:40px}
+.btn.light{background:#E9E0D0;color:var(--ink)}
+.btn.coral{background:var(--coral);color:var(--ink)}
+.btn.danger{background:none;color:var(--rust);border:1.5px solid var(--rust)}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.itemhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.itemhead b{font-size:15px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:8px 0 12px}
+.ph{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.ph.main{outline:3px solid var(--coral)}
+.ph .tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--rust)}
+.ph input{font-size:13px;padding:7px 8px}
+.ph .row{gap:4px}
+.hint{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.5}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--sand);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:10}
+.savebar span{font-size:14px}
+.enq{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.enq.New{border-left:6px solid var(--coral)}
+.enq h3{margin:0 0 4px;font-size:17px}
+.enq .meta{font-size:13px;color:var(--muted);margin-bottom:10px}
+.enq p{white-space:pre-wrap;margin:8px 0;line-height:1.5}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#E9E0D0}
+.err{color:var(--rust);font-weight:600}
+.okmsg{color:var(--ok);font-weight:600}
+.hidden{display:none!important}
+.check{flex-direction:row;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<header><b>Kamppis admin</b><a href="./" target="_blank" rel="noopener">View site ↗</a></header>
+<div class="tabs" role="tablist">
+<button data-tab="texts" class="on">Texts & prices</button>
+<button data-tab="builds">Past builds</button>
+<button data-tab="enquiries">Enquiries</button>
+<button data-tab="settings">Settings</button>
+</div>
+<main>
+<div id="status" class="hint"></div>
+
+<section id="tab-texts"></section>
+<section id="tab-builds" class="hidden"></section>
+
+<section id="tab-enquiries" class="hidden">
+<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Enquiries</h2>
+<div class="row"><select id="enqfilter" style="width:auto"><option value="">All</option><option>New</option><option>Replied</option><option>Done</option></select><button class="btn sm" id="enqreload">Refresh</button></div></div>
+<div id="enqlist"></div>
+</section>
+
+<section id="tab-settings" class="hidden">
+<h2>Settings</h2>
+<p class="hint">These are saved only in this browser on this device. Nobody visiting your site can see them.</p>
+<div class="box">
+<label>GitHub access token<input type="password" id="s-token" autocomplete="off" placeholder="github_pat_…"></label>
+<div class="row2">
+<label>GitHub repo (owner/name)<input type="text" id="s-repo" placeholder="M4gich0/Camper"></label>
+<label>Branch<input type="text" id="s-branch" placeholder="main"></label>
+</div>
+</div>
+<div class="box">
+<label>Enquiries web app URL (from Google Apps Script)<input type="url" id="s-enqurl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+<label>Enquiries secret key (the SECRET_KEY in the script)<input type="password" id="s-enqkey" autocomplete="off"></label>
+<label class="check"><input type="checkbox" id="s-useform"> Send the website's quote form to this Google Sheet (instead of FormSubmit email)</label>
+</div>
+<div class="row"><button class="btn" id="s-save">Save settings and connect</button><button class="btn danger" id="s-forget">Forget on this device</button></div>
+<p id="s-msg" class="hint" style="margin-top:12px"></p>
+</section>
+</main>
+
+<div class="savebar"><span id="dirty">No changes</span><button class="btn coral" id="savebtn" disabled>Save & publish</button></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const LS={get:k=>{try{return localStorage.getItem('kamppis_'+k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem('kamppis_'+k,v)}catch(e){}},del:k=>{try{localStorage.removeItem('kamppis_'+k)}catch(e){}}};
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(k==='on')for(const ev in v)e.addEventListener(ev,v[ev]);else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e}
+const b64enc=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s)};
+const utf8b64=str=>b64enc(new TextEncoder().encode(str));
+const b64utf8=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+
+let C=null, SHA=null, dirty=false;
+const pending={}; // path -> {b64, preview}
+const cfg=()=>({token:LS.get('token'),repo:LS.get('repo')||'M4gich0/Camper',branch:LS.get('branch')||'main',enqurl:LS.get('enqurl'),enqkey:LS.get('enqkey')});
+
+function setStatus(msg,cls){const s=$('status');s.textContent=msg;s.className=cls||'hint'}
+function markDirty(){dirty=true;$('dirty').textContent='Unsaved changes';$('savebtn').disabled=false}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+// ---------- GitHub ----------
+async function gh(path,opts={}){
+  const c=cfg();
+  const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`+(opts.method?'':`?ref=${encodeURIComponent(c.branch)}`),{
+    method:opts.method||'GET',
+    headers:{'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json'},
+    body:opts.body?JSON.stringify(opts.body):undefined});
+  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error(`GitHub ${r.status}: ${m||r.statusText}`)}
+  return r.json();
+}
+async function load(){
+  const c=cfg();
+  if(!c.token){setStatus('Start in Settings: paste your GitHub token to connect.','err');showTab('settings');return}
+  setStatus('Loading content…');
+  try{
+    const f=await gh('content.json');
+    SHA=f.sha;C=JSON.parse(b64utf8(f.content));
+    setStatus('Connected to '+c.repo+'. Edit below, then tap Save & publish.','okmsg');
+    renderAll();
+  }catch(e){setStatus('Could not load content.json: '+e.message,'err');showTab('settings')}
+}
+async function save(){
+  const btn=$('savebtn');btn.disabled=true;
+  try{
+    const paths=Object.keys(pending);
+    for(let i=0;i<paths.length;i++){
+      $('dirty').textContent=`Uploading photo ${i+1} of ${paths.length}…`;
+      await gh(paths[i],{method:'PUT',body:{message:'Add photo '+paths[i],content:pending[paths[i]].b64,branch:cfg().branch}});
+      delete pending[paths[i]];
+    }
+    $('dirty').textContent='Saving texts…';
+    const res=await gh('content.json',{method:'PUT',body:{message:'Update site content',content:utf8b64(JSON.stringify(C,null,2)+'\n'),sha:SHA,branch:cfg().branch}});
+    SHA=res.content.sha;dirty=false;setStatus('');
+    $('dirty').textContent='Saved. Live on the site in about a minute.';
+  }catch(e){
+    $('dirty').textContent='Save failed: '+e.message;btn.disabled=false;
+    if(/409|does not match/.test(e.message))$('dirty').textContent='Someone changed the site meanwhile. Reload this page and redo your edit.';
+  }
+}
+$('savebtn').onclick=save;
+
+// ---------- photos ----------
+function resizeToJpeg(file){
+  return new Promise((ok,bad)=>{
+    const url=URL.createObjectURL(file);const img=new Image();
+    img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+      cv.toBlob(b=>b.arrayBuffer().then(buf=>ok({b64:b64enc(new Uint8Array(buf)),preview:cv.toDataURL('image/jpeg',.6)})),'image/jpeg',.82)};
+    img.onerror=()=>bad(new Error('Not an image'));img.src=url;});
+}
+async function addPhotos(files){
+  const out=[];
+  for(const f of files){
+    const slug=(f.name.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'photo').slice(0,40);
+    const path=`uploads/${Date.now()}-${slug}.jpg`;
+    pending[path]=await resizeToJpeg(f);
+    out.push(path);
+  }
+  return out;
+}
+const src=p=>pending[p]?pending[p].preview:p;
+function picker(multiple,cb){const i=h('input',{type:'file',accept:'image/*',multiple});i.onchange=async()=>{if(!i.files.length)return;setStatus('Preparing photos…');try{cb(await addPhotos([...i.files]));setStatus('Photos ready. They upload when you tap Save & publish.','okmsg')}catch(e){setStatus(e.message,'err')}};i.click()}
+
+// ---------- editors ----------
+function field(obj,key,label,opts={}){
+  const inp=opts.area?h('textarea',{rows:opts.rows||3}):h('input',{type:opts.type||'text'});
+  inp.value=obj[key]??'';inp.oninput=()=>{obj[key]=inp.value;markDirty();opts.after&&opts.after()};
+  return h('label',{},label,inp);
+}
+function listEditor(arr,makeItem,blank,title){
+  const wrap=h('div');
+  const draw=()=>{wrap.replaceChildren(...arr.map((it,i)=>h('div',{className:'box'},
+    h('div',{className:'itemhead'},h('b',{},`${title} ${i+1}`),h('div',{className:'row'},
+      h('button',{className:'btn light sm',disabled:i===0,title:'Move up',on:{click:()=>{[arr[i-1],arr[i]]=[arr[i],arr[i-1]];markDirty();draw()}}},'↑'),
+      h('button',{className:'btn light sm',disabled:i===arr.length-1,title:'Move down',on:{click:()=>{[arr[i+1],arr[i]]=[arr[i],arr[i+1]];markDirty();draw()}}},'↓'),
+      h('button',{className:'btn danger sm',on:{click:()=>{if(confirm('Remove this '+title.toLowerCase()+'?')){arr.splice(i,1);markDirty();draw()}}}},'Remove'))),
+    makeItem(it,draw))),
+    h('button',{className:'btn light',on:{click:()=>{arr.push(blank());markDirty();draw()}}},'+ Add '+title.toLowerCase()))};
+  draw();return wrap;
+}
+function renderTexts(){
+  const t=$('tab-texts');const hero=C.hero;
+  const heroPrev=h('img',{src:src(hero.image),alt:'',style:'width:100%;max-width:360px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px'});
+  t.replaceChildren(
+    h('h2',{},'Basics'),
+    h('div',{className:'box'},h('div',{className:'row2'},field(C,'brand','Business name'),field(C,'city','City (shown at the top)'),field(C,'email','Contact email',{type:'email'}),field(C,'abn','ABN'))),
+    h('h2',{},'Top of the page'),
+    h('div',{className:'box'},
+      field(hero,'eyebrow','Small line above the headline'),
+      field(hero,'headline','Headline'),
+      field(hero,'intro','Intro text',{area:true,rows:4}),
+      h('label',{},'Big photo'),heroPrev,
+      h('div',{className:'row'},
+        h('button',{className:'btn light sm',on:{click:()=>picker(false,p=>{hero.image=p[0];heroPrev.src=src(p[0]);markDirty()})}},'Upload new photo'),
+        h('button',{className:'btn light sm',on:{click:()=>choosePhoto(p=>{hero.image=p;heroPrev.src=src(p);markDirty()})}},'Pick from build photos')),
+      h('div',{style:'height:10px'}),
+      field(hero,'imageAlt','Photo description (for Google and screen readers)')),
+    h('h2',{},'Packages and prices'),
+    listEditor(C.packages,p=>h('div',{},h('div',{className:'row2'},field(p,'name','Name'),field(p,'price','Price (e.g. from $8,000 AUD)')),field(p,'text','What it includes',{area:true}),
+      h('label',{className:'check'},h('input',{type:'checkbox',checked:!!p.featured,on:{change:e=>{p.featured=e.target.checked;markDirty()}}}),'Highlight this package')),
+      ()=>({name:'New package',text:'',price:'from $0 AUD',featured:false}),'Package'),
+    h('h2',{},'What we build'),
+    listEditor(C.services,s=>h('div',{},field(s,'title','Title'),field(s,'text','Text',{area:true})),()=>({title:'',text:''}),'Service'),
+    h('h2',{},'How it works'),
+    listEditor(C.steps,s=>h('div',{},field(s,'title','Step title'),field(s,'text','Text',{area:true,rows:2})),()=>({title:'',text:''}),'Step'),
+    h('h2',{},'Quote section'),
+    h('div',{className:'box'},field(C.quote,'title','Heading'),field(C.quote,'text','Text',{area:true}))
+  );
+}
+function choosePhoto(cb){
+  const all=[...new Set(C.builds.flatMap(b=>b.photos.map(p=>p.src)))];
+  const dlg=h('div',{style:'position:fixed;inset:0;background:rgba(20,49,58,.7);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px'});
+  const close=()=>dlg.remove();
+  dlg.append(h('div',{className:'box',style:'max-width:700px;width:100%;max-height:85vh;overflow:auto'},
+    h('div',{className:'itemhead'},h('b',{},'Pick a photo'),h('button',{className:'btn light sm',on:{click:close}},'Close')),
+    h('div',{className:'photos'},all.map(p=>h('button',{style:'border:0;padding:0;background:none;cursor:pointer',on:{click:()=>{cb(p);close()}}},h('img',{src:src(p),alt:'',style:'width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block'}))))));
+  document.body.append(dlg);
+}
+function renderBuilds(){
+  const t=$('tab-builds');
+  t.replaceChildren(
+    h('h2',{},'Past builds'),
+    h('p',{className:'hint'},'The first photo of each build is the big one. Use ★ to make another photo the big one, and the arrows to change the order.'),
+    listEditor(C.builds,(b,redraw)=>{
+      const grid=h('div',{className:'photos'});
+      const drawPhotos=()=>grid.replaceChildren(...b.photos.map((p,i)=>h('div',{className:'ph'+(i===0?' main':'')},
+        i===0?h('span',{className:'tag'},'Big photo'):null,
+        h('img',{src:src(p.src),alt:''}),
+        h('input',{type:'text',value:p.alt||'',placeholder:'Describe the photo',on:{input:e=>{p.alt=e.target.value;markDirty()}}}),
+        h('div',{className:'row'},
+          i>0?h('button',{className:'btn light sm',title:'Make big photo',on:{click:()=>{b.photos.unshift(b.photos.splice(i,1)[0]);markDirty();drawPhotos()}}},'★'):null,
+          h('button',{className:'btn light sm',disabled:i===0,title:'Move left',on:{click:()=>{[b.photos[i-1],b.photos[i]]=[b.photos[i],b.photos[i-1]];markDirty();drawPhotos()}}},'←'),
+          h('button',{className:'btn light sm',disabled:i===b.photos.length-1,title:'Move right',on:{click:()=>{[b.photos[i+1],b.photos[i]]=[b.photos[i],b.photos[i+1]];markDirty();drawPhotos()}}},'→'),
+          h('button',{className:'btn danger sm',title:'Remove photo',on:{click:()=>{b.photos.splice(i,1);markDirty();drawPhotos()}}},'✕')))));
+      drawPhotos();
+      return h('div',{},field(b,'title','Van / build name'),field(b,'text','Description',{area:true,rows:4}),
+        h('label',{},'Photos'),grid,
+        h('button',{className:'btn light',on:{click:()=>picker(true,ps=>{ps.forEach(p=>b.photos.push({src:p,alt:''}));markDirty();drawPhotos()})}},'+ Add photos'));
+    },()=>({title:'New build',text:'',photos:[]}),'Build')
+  );
+}
+function renderAll(){renderTexts();renderBuilds()}
+
+// ---------- enquiries ----------
+let ENQ=[];
+async function loadEnq(){
+  const c=cfg(),list=$('enqlist');
+  if(!c.enqurl||!c.enqkey){list.replaceChildren(h('p',{className:'hint'},'Connect your Google Sheet in Settings to see enquiries here. Until then, enquiries arrive by email.'));return}
+  list.replaceChildren(h('p',{className:'hint'},'Loading…'));
+  try{
+    const r=await fetch(c.enqurl+'?key='+encodeURIComponent(c.enqkey)+'&t='+Date.now());
+    const d=await r.json();if(d.error)throw new Error(d.error);
+    ENQ=d.enquiries||[];drawEnq();
+  }catch(e){list.replaceChildren(h('p',{className:'err'},'Could not load enquiries: '+e.message))}
+}
+function drawEnq(){
+  const f=$('enqfilter').value,list=$('enqlist');
+  const rows=ENQ.filter(e=>!f||e.status===f);
+  const newCount=ENQ.filter(e=>e.status==='New').length;
+  document.querySelector('[data-tab=enquiries]').textContent='Enquiries'+(newCount?` (${newCount})`:'');
+  if(!rows.length){list.replaceChildren(h('p',{className:'hint'},'No enquiries yet.'));return}
+  list.replaceChildren(...rows.map(e=>{
+    const sel=h('select',{style:'width:auto',on:{change:async ev=>{const v=ev.target.value;sel.disabled=true;
+      try{const c=cfg();const r=await fetch(`${c.enqurl}?key=${encodeURIComponent(c.enqkey)}&action=status&row=${e.row}&status=${v}`);const d=await r.json();if(d.error)throw new Error(d.error);e.status=v;drawEnq()}catch(err){alert('Could not update: '+err.message);sel.disabled=false}}}},
+      ['New','Replied','Done'].map(s=>h('option',{value:s,selected:s===e.status},s)));
+    const when=new Date(e.received);
+    return h('div',{className:'enq '+e.status},
+      h('div',{className:'itemhead'},h('h3',{},String(e.name)),sel),
+      h('div',{className:'meta'},isNaN(when)?'':when.toLocaleString(),' · ',h('a',{href:'mailto:'+e.email+'?subject='+encodeURIComponent('Your van build enquiry')},String(e.email))),
+      h('div',{className:'row'},e.van?h('span',{className:'pill'},'Van: '+e.van):null,e.package?h('span',{className:'pill'},'Package: '+e.package):null),
+      e.message?h('p',{},String(e.message)):null);
+  }));
+}
+$('enqreload').onclick=loadEnq;$('enqfilter').onchange=drawEnq;
+
+// ---------- settings & tabs ----------
+function fillSettings(){const c=cfg();$('s-token').value=c.token;$('s-repo').value=LS.get('repo');$('s-branch').value=LS.get('branch');$('s-enqurl').value=c.enqurl;$('s-enqkey').value=c.enqkey;$('s-useform').checked=!!(C&&C.formEndpoint)}
+$('s-save').onclick=()=>{
+  LS.set('token',$('s-token').value.trim());LS.set('repo',$('s-repo').value.trim());LS.set('branch',$('s-branch').value.trim());
+  LS.set('enqurl',$('s-enqurl').value.trim());LS.set('enqkey',$('s-enqkey').value.trim());
+  const use=$('s-useform').checked,url=$('s-enqurl').value.trim();
+  const apply=()=>{if(C){const want=use&&url?url:'';if((C.formEndpoint||'')!==want){C.formEndpoint=want;markDirty();$('s-msg').textContent='Settings saved. Tap Save & publish so the website form uses the new setting.'}else $('s-msg').textContent='Settings saved.'}};
+  if(C)apply();else load().then(()=>{apply();if(C)showTab('texts')});
+  $('s-msg').className='okmsg';$('s-msg').textContent='Settings saved.';
+};
+$('s-forget').onclick=()=>{if(confirm('Remove your token and keys from this device?')){['token','repo','branch','enqurl','enqkey'].forEach(LS.del);fillSettings();$('s-msg').textContent='Removed from this device.'}};
+function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));if(n==='enquiries')loadEnq();if(n==='settings')fillSettings()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+fillSettings();load();
+</script>
+</body>
+</html>
