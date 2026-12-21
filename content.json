@@ -1,7 +1,7 @@
 {
   "brand": "Kamppis",
-  "city": "[YOUR CITY]",
-  "abn": "[YOUR ABN]",
+  "city": "Brisbane",
+  "abn": "-",
   "email": "marcusbockerman@gmail.com",
   "formEndpoint": "",
   "hero": {
@@ -12,53 +12,128 @@
     "imageAlt": "White high-roof Ford Transit camper parked on the grass above a beach"
   },
   "services": [
-    { "title": "Full conversions", "text": "Insulation, walls, bed, kitchen, storage and power. Designed with you from the first sketch." },
-    { "title": "Solar and power", "text": "Solar panels, lithium batteries, inverters and wiring, planned by a trained electrician so you can stay off-grid for longer." },
-    { "title": "Surf-ready fit-outs", "text": "Board racks, wetsuit hooks, a rinse-off shower and gear storage that keeps sand out of the bed." },
-    { "title": "Partial builds", "text": "Already started? We can finish the electrics, the kitchen or the bed and leave the rest to you." }
+    {
+      "title": "Full conversions",
+      "text": "Insulation, walls, bed, kitchen, storage and power. Designed with you from the first sketch."
+    },
+    {
+      "title": "Solar and power",
+      "text": "Solar panels, lithium batteries, inverters and wiring, planned by a trained electrician so you can stay off-grid for longer."
+    },
+    {
+      "title": "Surf-ready fit-outs",
+      "text": "Board racks, wetsuit hooks, a rinse-off shower and gear storage that keeps sand out of the bed."
+    },
+    {
+      "title": "Partial builds",
+      "text": "Already started? We can finish the electrics, the kitchen or the bed and leave the rest to you."
+    }
   ],
   "builds": [
     {
       "title": "Ford Transit high roof",
       "text": "A full build: L-shaped kitchen with sink and tap, overhead cabinets, a tall wardrobe, raised bed, fold-down table and bench, roof vent and LED lighting throughout.",
       "photos": [
-        { "src": "transit-door.jpg", "alt": "Ford Transit camper seen through the side door, with kitchen, cabinets and bench" },
-        { "src": "transit-kitchen.jpg", "alt": "L-shaped kitchen with marble-look worktop, sink and LED lighting" },
-        { "src": "transit-bed.jpg", "alt": "Raised bed with a fold-down table and bench seat" },
-        { "src": "transit-beach.jpg", "alt": "The Transit parked by the beach" }
+        {
+          "src": "transit-door.jpg",
+          "alt": "Ford Transit camper seen through the side door, with kitchen, cabinets and bench"
+        },
+        {
+          "src": "transit-kitchen.jpg",
+          "alt": "L-shaped kitchen with marble-look worktop, sink and LED lighting"
+        },
+        {
+          "src": "transit-bed.jpg",
+          "alt": "Raised bed with a fold-down table and bench seat"
+        },
+        {
+          "src": "transit-beach.jpg",
+          "alt": "The Transit parked by the beach"
+        }
       ]
     },
     {
       "title": "Mitsubishi Express",
       "text": "A cosy timber-lined van with a full-length bed, reading lights, curtains all round and rear storage with room for a fridge. Cook outside under the tailgate.",
       "photos": [
-        { "src": "express-rear.jpg", "alt": "Mitsubishi Express camper with the tailgate open, showing a fridge and storage, with an outdoor table and stove" },
-        { "src": "express-cliff.jpg", "alt": "The Express parked below a rock face in Queensland" },
-        { "src": "express-bed.jpg", "alt": "Bed under a timber-panelled ceiling with reading lights" },
-        { "src": "express-bed-front.jpg", "alt": "View along the bed towards the cab, with timber walls and curtains" }
+        {
+          "src": "express-rear.jpg",
+          "alt": "Mitsubishi Express camper with the tailgate open, showing a fridge and storage, with an outdoor table and stove"
+        },
+        {
+          "src": "express-cliff.jpg",
+          "alt": "The Express parked below a rock face in Queensland"
+        },
+        {
+          "src": "express-bed.jpg",
+          "alt": "Bed under a timber-panelled ceiling with reading lights"
+        },
+        {
+          "src": "express-bed-front.jpg",
+          "alt": "View along the bed towards the cab, with timber walls and curtains"
+        }
       ]
     },
     {
       "title": "Mitsubishi Grandis",
       "text": "Proof a people-mover can be a camper: a tailgate kitchen with a sink, a double bed for two and hidden storage under the platform.",
       "photos": [
-        { "src": "grandis-kitchen.jpg", "alt": "Mitsubishi Grandis with the tailgate open, showing a built-in kitchen with sink, beside an outdoor table and chairs" },
-        { "src": "grandis-front.jpg", "alt": "The silver Grandis from the front" },
-        { "src": "grandis-bed.jpg", "alt": "Double bed with curtains and fairy lights, looking out the rear window" },
-        { "src": "grandis-storage.jpg", "alt": "Storage compartments under the bed platform" }
+        {
+          "src": "grandis-kitchen.jpg",
+          "alt": "Mitsubishi Grandis with the tailgate open, showing a built-in kitchen with sink, beside an outdoor table and chairs"
+        },
+        {
+          "src": "grandis-front.jpg",
+          "alt": "The silver Grandis from the front"
+        },
+        {
+          "src": "grandis-bed.jpg",
+          "alt": "Double bed with curtains and fairy lights, looking out the rear window"
+        },
+        {
+          "src": "grandis-storage.jpg",
+          "alt": "Storage compartments under the bed platform"
+        }
       ]
     }
   ],
   "steps": [
-    { "title": "Chat", "text": "Tell us about your van, how you travel and your budget." },
-    { "title": "Design", "text": "You get a layout and a fixed quote before any work starts." },
-    { "title": "Build", "text": "We build it, with photo updates along the way." },
-    { "title": "Hand-over", "text": "We walk you through every system, then you hit the road." }
+    {
+      "title": "Chat",
+      "text": "Tell us about your van, how you travel and your budget."
+    },
+    {
+      "title": "Design",
+      "text": "You get a layout and a fixed quote before any work starts."
+    },
+    {
+      "title": "Build",
+      "text": "We build it, with photo updates along the way."
+    },
+    {
+      "title": "Hand-over",
+      "text": "We walk you through every system, then you hit the road."
+    }
   ],
   "packages": [
-    { "name": "Weekender", "text": "Bed, storage and basic power for short trips.", "price": "from $3,000 AUD", "featured": false },
-    { "name": "Coastal", "text": "Adds a kitchen, solar, a fridge and a surf rack.", "price": "from $8,000 AUD", "featured": true },
-    { "name": "Off-grid", "text": "Full build with a big battery bank, water system and shower.", "price": "from $15,000 AUD", "featured": false }
+    {
+      "name": "Weekender",
+      "text": "Bed, storage and basic power for short trips.",
+      "price": "from $3,000 AUD",
+      "featured": false
+    },
+    {
+      "name": "Coastal",
+      "text": "Adds a kitchen, solar, a fridge and a surf rack.",
+      "price": "from $8,000 AUD",
+      "featured": true
+    },
+    {
+      "name": "Off-grid",
+      "text": "Full build with a big battery bank, water system and shower.",
+      "price": "from $15,000 AUD",
+      "featured": false
+    }
   ],
   "quote": {
     "title": "Let's plan your build",
