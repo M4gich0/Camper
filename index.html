@@ -101,12 +101,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;
 .pkg.feat .pkinc{color:var(--mist)}
 .pkbtn{margin-top:auto;background:var(--teal);color:var(--sand);border:0;border-radius:999px;padding:13px 18px;font-weight:600;font-size:15px;cursor:pointer}
 .pkg.feat .pkbtn{background:var(--coral);color:var(--ink)}
+.about .wrap{display:flex;flex-wrap:wrap;gap:48px;align-items:center;padding-top:88px;padding-bottom:24px}
+.about .pic{flex:1 1 340px;min-width:0}
+.about .pic img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:24px;display:block}
+.about .txt{flex:1 1 440px;min-width:0}
+.about .txt h2.sec{margin-bottom:20px}
+.about .txt p{font-size:17px;line-height:1.7;color:var(--muted);margin:0 0 16px}
+.abpts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;padding:0;list-style:none}
+.abpts li{background:var(--card);border:1.5px solid var(--sand2);border-radius:999px;padding:10px 16px;font-weight:600;font-size:15px}
 </style>
 </head>
 <body>
 <header><div class="wrap nav">
 <a class="logo" href="#top" data-k="brand">Kamppis</a>
-<nav><a href="#builds">Builds</a><a href="#work">Past builds</a><a href="#how">How it works</a><a href="#packages">Packages</a><a href="#planner">Price planner</a><a class="btn" href="#quote">Get a quote</a></nav>
+<nav><a href="#builds">Builds</a><a href="#work">Past builds</a><a href="#about">About</a><a href="#how">How it works</a><a href="#packages">Packages</a><a href="#planner">Price planner</a><a class="btn" href="#quote">Get a quote</a></nav>
 </div></header>
 
 <section class="hero" id="top"><div class="wrap">
@@ -129,6 +137,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;
 <p class="eyebrow">Past builds</p>
 <h2 class="sec">Vans we've built</h2>
 <div class="grid3" id="buildlist"></div>
+</div></section>
+
+<section class="about" id="about" hidden><div class="wrap">
+<div class="pic"><img id="abimg" loading="lazy" src="" alt=""></div>
+<div class="txt">
+<p class="eyebrow">About me</p>
+<h2 class="sec" id="abtitle"></h2>
+<div id="abtext"></div>
+<ul class="abpts" id="abpts"></ul>
+</div>
 </div></section>
 
 <section class="pad" id="how"><div class="wrap">
@@ -212,6 +230,13 @@ function render(c){
   $('foot').textContent='Custom van conversions'+(c.abn?' · ABN '+c.abn:'');
   $('qform').action='https://formsubmit.co/'+c.email;
   renderPlanner(c.planner);
+  const ab=c.about;
+  if(ab&&(ab.title||ab.text)){
+    $('about').hidden=false;$('abtitle').textContent=ab.title||'';
+    $('abtext').replaceChildren(...String(ab.text||'').split(/\n\s*\n/).filter(x=>x.trim()).map(t=>{const p=document.createElement('p');p.textContent=t.trim();return p}));
+    $('abimg').parentElement.hidden=!ab.photo;if(ab.photo){$('abimg').src=ab.photo;$('abimg').alt=ab.photoAlt||''}
+    $('abpts').replaceChildren(...(ab.points||[]).filter(x=>x.text).map(x=>{const li=document.createElement('li');li.textContent=x.text;return li}));
+  }else $('about').hidden=true;
 }
 
 // ---------- price planner ----------

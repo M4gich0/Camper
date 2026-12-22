@@ -213,6 +213,7 @@ function listEditor(arr,makeItem,blank,title){
 }
 function renderTexts(){
   const t=$('tab-texts');const hero=C.hero;
+  const abPrev=h('img',{src:src(C.about.photo||''),alt:'',style:'width:100%;max-width:300px;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px'});
   const heroPrev=h('img',{src:src(hero.image),alt:'',style:'width:100%;max-width:360px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px'});
   t.replaceChildren(
     h('h2',{},'Basics'),
@@ -240,6 +241,18 @@ function renderTexts(){
     listEditor(C.services,s=>h('div',{},field(s,'title','Title'),field(s,'text','Text',{area:true})),()=>({title:'',text:''}),'Service'),
     h('h2',{},'How it works'),
     listEditor(C.steps,s=>h('div',{},field(s,'title','Step title'),field(s,'text','Text',{area:true,rows:2})),()=>({title:'',text:''}),'Step'),
+    h('h2',{},'About me'),
+    h('div',{className:'box'},
+      field(C.about,'title','Heading'),
+      field(C.about,'text','Your story (leave an empty line between paragraphs)',{area:true,rows:10}),
+      h('label',{},'Photo (a photo of you works best)'),abPrev,
+      h('div',{className:'row'},
+        h('button',{className:'btn light sm',on:{click:()=>picker(false,p=>{C.about.photo=p[0];abPrev.src=src(p[0]);markDirty()})}},'Upload photo'),
+        h('button',{className:'btn light sm',on:{click:()=>choosePhoto(p=>{C.about.photo=p;abPrev.src=src(p);markDirty()})}},'Pick from build photos')),
+      h('div',{style:'height:10px'}),
+      field(C.about,'photoAlt','Photo description')),
+    h('p',{className:'hint'},'Short highlights shown as badges under your story:'),
+    listEditor(C.about.points,x=>field(x,'text','Highlight'),()=>({text:''}),'Highlight'),
     h('h2',{},'Quote section'),
     h('div',{className:'box'},field(C.quote,'title','Heading'),field(C.quote,'text','Text',{area:true}))
   );
@@ -342,7 +355,8 @@ function linkPackages(){
   C.packages.forEach((p,i)=>{p.size=keys[i]||'';if(oldText[p.text])p.text=oldText[p.text];if(/^from \$[\d,]+ AUD$/.test(p.price||''))p.price=''});
   return true;
 }
-function renderAll(){if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner()}
+const DEFAULT_ABOUT={"title": "Hi, I'm Marcus", "text": "I'm an electrician from Finland who got hooked on van life. I've built three campers of my own, from a small Mitsubishi Express in Queensland to a high-roof Ford Transit, so I know what actually works when you cook, sleep and live in a small space.\n\nPower is where my trade comes in. Batteries, solar, charging and 12-volt wiring are planned the way an electrician would: properly sized, fused and labelled, so everything is safe and easy to fix on the road.\n\nKamppis is me building your van around the way you travel, one build at a time. I'm setting up in Brisbane, and when I'm not in the workshop I'm probably out chasing a swell.", "photo": "express-cliff.jpg", "photoAlt": "Marcus's Mitsubishi Express camper parked below a rock face in Queensland", "points": [{"text": "Trained electrician"}, {"text": "3 campers built"}, {"text": "Free FaceTime chat first"}]};
+function renderAll(){if(!C.about){C.about=JSON.parse(JSON.stringify(DEFAULT_ABOUT));markDirty();setStatus('An About me section has been added under Texts & prices. Read it through, add a photo of yourself if you like, then tap Save & publish.','okmsg')}if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner()}
 
 // ---------- enquiries & bookings (Google Sheet) ----------
 const STATUSES=['New','Link sent','Booked','Replied','Done'];
