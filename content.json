@@ -379,5 +379,22 @@
         ]
       }
     ]
+  },
+  "about": {
+    "title": "Hi, I'm Marcus",
+    "text": "I'm an electrician from Finland who got hooked on van life. I've built three campers of my own, from a small Mitsubishi Express in Queensland to a high-roof Ford Transit, so I know what actually works when you cook, sleep and live in a small space.\n\nPower is where my trade comes in. Batteries, solar, charging and 12-volt wiring are planned the way an electrician would: properly sized, fused and labelled, so everything is safe and easy to fix on the road.\n\nKamppis is me building your van around the way you travel, one build at a time. I'm setting up in Brisbane, and when I'm not in the workshop I'm probably out chasing a swell.",
+    "photo": "express-cliff.jpg",
+    "photoAlt": "Marcus's Mitsubishi Express camper parked below a rock face in Queensland",
+    "points": [
+      {
+        "text": "Trained electrician"
+      },
+      {
+        "text": "3 campers built"
+      },
+      {
+        "text": "Free FaceTime chat first"
+      }
+    ]
   }
 }
