@@ -306,6 +306,8 @@ function addStarterDefaults(P){
   });
   return changed;
 }
+const ESSENTIAL_DEFAULTS={small:1700,medium:2150,large:2600};
+function addEssentials(P){let changed=false;P.sizes.forEach(z=>{if(z.essentials!==undefined)return;z.essentials=ESSENTIAL_DEFAULTS[z.key]||0;changed=true});return changed}
 function setIncluded(g,key,idx){g.options.forEach((o,i)=>{o.inStarter=Object.assign({},o.inStarter,{[key]:i===idx});if(!o.inStarter[key])delete o.inStarter[key]})}
 function renderPlanner(){
   const t=$('tab-planner');const P=C.planner;
@@ -322,7 +324,10 @@ function renderPlanner(){
     h('p',{className:'hint'},'The starter price includes the choices you pick below. Customers pay the difference when they upgrade a category.'),
     ...P.sizes.map(z=>h('div',{className:'box'},
       h('div',{className:'row2'},field(z,'name','Name'),field(z,'examples','Examples')),
-      h('label',{},'Starter price (AUD)',h('input',{type:'number',min:0,step:100,value:z.starter??'',on:{input:e=>{z.starter=e.target.value===''?0:Number(e.target.value);markDirty()}}})),
+      h('div',{className:'row2'},
+        h('label',{},'Starter price, your labour (AUD)',h('input',{type:'number',min:0,step:100,value:z.starter??'',on:{input:e=>{z.starter=e.target.value===''?0:Number(e.target.value);markDirty()}}})),
+        h('label',{},'Essential materials (AUD)',h('input',{type:'number',min:0,step:50,value:z.essentials??'',on:{input:e=>{z.essentials=e.target.value===''?0:Number(e.target.value);markDirty()}}}))),
+      h('p',{className:'hint',style:'margin:4px 0 8px'},'Customers see labour + essential materials as the "from" price. Essential materials = insulation, lining, flooring, timber and fixings.'),
       h('label',{},'Included in the starter price'),
       h('div',{className:'row2'},...P.groups.filter(g=>g.type!=='many').map(g=>{
         const opts=g.options.map((o,i)=>({o,i})).filter(x=>x.o[z.key]!==''&&x.o[z.key]!=null);
@@ -356,7 +361,7 @@ function linkPackages(){
   return true;
 }
 const DEFAULT_ABOUT={"title": "Hi, I'm Marcus", "text": "I'm an electrician from Finland who got hooked on van life. I've built three campers of my own, from a small Mitsubishi Express in Queensland to a high-roof Ford Transit, so I know what actually works when you cook, sleep and live in a small space.\n\nPower is where my trade comes in. Batteries, solar, charging and 12-volt wiring are planned the way an electrician would: properly sized, fused and labelled, so everything is safe and easy to fix on the road.\n\nKamppis is me building your van around the way you travel, one build at a time. I'm setting up in Brisbane, and when I'm not in the workshop I'm probably out chasing a swell.", "photo": "express-cliff.jpg", "photoAlt": "Marcus's Mitsubishi Express camper parked below a rock face in Queensland", "points": [{"text": "Trained electrician"}, {"text": "3 campers built"}, {"text": "Free FaceTime chat first"}]};
-function renderAll(){if(!C.about){C.about=JSON.parse(JSON.stringify(DEFAULT_ABOUT));markDirty();setStatus('An About me section has been added under Texts & prices. Read it through, add a photo of yourself if you like, then tap Save & publish.','okmsg')}if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner()}
+function renderAll(){if(!C.about){C.about=JSON.parse(JSON.stringify(DEFAULT_ABOUT));markDirty();setStatus('An About me section has been added under Texts & prices. Read it through, add a photo of yourself if you like, then tap Save & publish.','okmsg')}if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}if(addEssentials(C.planner)){markDirty();setStatus('Essential materials have been added to each van size (small $1,700, medium $2,150, large $2,600). Customers now see labour + materials. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner()}
 
 // ---------- enquiries & bookings (Google Sheet) ----------
 const STATUSES=['New','Link sent','Booked','Replied','Done'];

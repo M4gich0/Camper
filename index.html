@@ -219,7 +219,7 @@ function render(c){
   $('steps').innerHTML=c.steps.map((s,i)=>`<div class="step"><p class="n">${String(i+1).padStart(2,'0')}</p><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join('');
   $('pkgs').innerHTML=c.packages.map((p,i)=>{
     const z=p.size&&c.planner&&c.planner.sizes?c.planner.sizes.find(x=>x.key===p.size):null;
-    const price=z?'from '+money(Number(z.starter)||0)+' AUD':p.price;
+    const price=z?'from '+money(startOf(z))+' AUD':p.price;
     const inc=z?c.planner.groups.map(g=>{const k=incl(g,z.key);return k>=0?g.title+': '+g.options[k].name:null}).filter(Boolean):[];
     return `<div class="pkg${p.featured?' feat':''}"><h3>${esc(p.name)}</h3>${z?`<p class="pksize">${esc(z.name)}</p>`:''}<p>${esc(p.text)}</p>`+
       (inc.length?`<ul class="pkinc">${inc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
@@ -242,6 +242,8 @@ function render(c){
 // ---------- price planner ----------
 const PL={size:null,pick:{}};
 const money=n=>'$'+Math.round(n).toLocaleString('en-AU');
+const ess=z=>z?Number(z.essentials)||0:0;
+const startOf=z=>z?(Number(z.starter)||0)+ess(z):0;
 const avail=(o,size)=>o[size]!==''&&o[size]!=null&&!isNaN(Number(o[size]));
 const incl=(g,size)=>g.type==='many'?-1:g.options.findIndex(o=>o.inStarter&&o.inStarter[size]&&avail(o,size));
 function plStart(pl,size){PL.size=size;PL.pick={};PL.pkg=null;pl.groups.forEach((g,gi)=>{const i=incl(g,size);if(i>=0)PL.pick[gi]=i})}
@@ -257,7 +259,7 @@ function renderPlanner(pl){
   const chip=(label,sub,pressed,onclick)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',pressed?'true':'false');
     b.append(label);if(sub){const s=document.createElement('small');s.textContent=sub;b.append(s)}b.onclick=onclick;return b};
   const sc=mkStep(1,'Van size','Which van are we building in?');
-  pl.sizes.forEach(z=>{const st=Number(z.starter)||0;
+  pl.sizes.forEach(z=>{const st=startOf(z);
     sc.append(chip(z.name,[z.examples,st?'from '+money(st):''].filter(Boolean).join(' · '),PL.size===z.key,()=>{plStart(pl,z.key);renderPlanner(pl)}))});
   let n=2;
   if(PL.size)pl.groups.forEach((g,gi)=>{
@@ -275,7 +277,7 @@ function renderPlanner(pl){
   });
   // total = starter + upgrades
   const size=pl.sizes.find(z=>z.key===PL.size);
-  const starter=size?Number(size.starter)||0:0;
+  const starter=startOf(size);
   const lines=[];let up=0;
   if(size){
     pl.groups.forEach((g,gi)=>{
@@ -292,7 +294,7 @@ function renderPlanner(pl){
   let amt='Pick a van size';
   if(size)amt=up<=0?(starter?'From '+money(starter+Math.max(up,0))+' AUD':'Pick some options'):(r?money(lo)+' – '+money(hi):money(starter+up))+' AUD';
   $('plamt').textContent=amt;
-  const head=size?[(PL.pkg?PL.pkg+' ('+size.name+')':size.name)+(starter?' starter package: '+money(starter):'')]:[];
+  const head=size?[(PL.pkg?PL.pkg+' ('+size.name+')':size.name)+(starter?' starter package: '+money(starter):'')].concat(ess(size)?['Includes essential materials (insulation, lining, flooring, timber, fixings): '+money(ess(size))]:[]):[];
   $('plsum').replaceChildren(...head.concat(lines).map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
   const ready=!!size&&(starter>0||lines.length>0);
   $('plgo').disabled=!ready;
