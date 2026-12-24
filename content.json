@@ -150,19 +150,22 @@
         "key": "small",
         "name": "Small van",
         "examples": "e.g. Mitsubishi Express, Hiace short",
-        "starter": 3000
+        "starter": 3000,
+        "essentials": 1700
       },
       {
         "key": "medium",
         "name": "Medium van",
         "examples": "e.g. Hiace LWB, Transit mid roof",
-        "starter": 5000
+        "starter": 5000,
+        "essentials": 2150
       },
       {
         "key": "large",
         "name": "Large van",
         "examples": "e.g. Transit or Sprinter high roof",
-        "starter": 10000
+        "starter": 10000,
+        "essentials": 2600
       }
     ],
     "groups": [
