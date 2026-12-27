@@ -94,6 +94,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;
 .pltotal button{width:100%;background:var(--teal);color:var(--sand);border:0;padding:15px;border-radius:999px;font-size:16px;font-weight:600;cursor:pointer}
 .pltotal button:disabled{opacity:.45;cursor:default}
 .plbar{display:none}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pcard{background:rgba(246,238,225,.08);border:1.5px solid rgba(246,238,225,.3);color:var(--sand);border-radius:18px;padding:18px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;font:inherit}
+.pcard b{font-family:'Bricolage Grotesque',sans-serif;font-size:21px}
+.pcard .sz{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#F9B48F}
+.pcard .in{font-size:13px;color:var(--mist);line-height:1.45}
+.pcard .pr{font-size:18px;font-weight:700;margin-top:auto}
+.pcard[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+.pcard[aria-pressed=true] .sz,.pcard[aria-pressed=true] .in{color:var(--ink)}
+@media (max-width:700px){.pcards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}.pcards::-webkit-scrollbar{display:none}.pcard{flex:0 0 72%;scroll-snap-align:start}
+.chips.row{flex-wrap:nowrap;overflow-x:auto;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none}.chips.row::-webkit-scrollbar{display:none}.chips.row .chip{flex:0 0 auto;white-space:nowrap}
+.pl .wrap{padding-top:64px;padding-bottom:64px}.plsteps{gap:20px}.plstep p{margin-bottom:10px}}
 @media (max-width:900px){.pltotal{position:static}.pltotal .amt{font-size:32px}.plbar{display:flex;position:sticky;bottom:12px;z-index:3;margin-top:-8px;justify-content:space-between;align-items:center;gap:10px;background:var(--coral);color:var(--ink);border-radius:999px;padding:12px 12px 12px 20px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)}.plbar a{background:var(--ink);color:var(--sand)!important;text-decoration:none;padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap}.plbar[hidden]{display:none}}
 .pkg .pksize{margin:-6px 0 0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rust)}
 .pkg.feat .pksize{color:#F9B48F}
@@ -114,7 +125,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;
 <body>
 <header><div class="wrap nav">
 <a class="logo" href="#top" data-k="brand">Kamppis</a>
-<nav><a href="#builds">Builds</a><a href="#work">Past builds</a><a href="#about">About</a><a href="#how">How it works</a><a href="#packages">Packages</a><a href="#planner">Price planner</a><a class="btn" href="#quote">Get a quote</a></nav>
+<nav><a href="#work">Past builds</a><a href="#planner">Plan your build</a><a href="#how">How it works</a><a href="#about">About</a><a class="btn" href="#quote">Get a quote</a></nav>
 </div></header>
 
 <section class="hero" id="top"><div class="wrap">
@@ -122,55 +133,34 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;
 <p class="eyebrow" id="eyebrow"></p>
 <h1 id="headline"></h1>
 <p class="lead" id="intro"></p>
-<div class="ctas"><a class="btn" href="#quote">Plan my build</a><a class="btn ghost" href="#work">See what we build</a></div>
+<div class="ctas"><a class="btn" href="#planner">Plan my build</a><a class="btn ghost" href="#work">See what we build</a></div>
 </div>
 <div class="pic"><img id="heroimg" src="" alt=""></div>
 </div></section>
 
-<section class="pad" id="builds"><div class="wrap">
-<p class="eyebrow">What we build</p>
-<h2 class="sec">From bare panels to a home on wheels</h2>
-<div class="grid4" id="services"></div>
-</div></section>
+
+
+
+
+
+
 
 <section class="pad" id="work"><div class="wrap">
 <p class="eyebrow">Past builds</p>
-<h2 class="sec">Vans we've built</h2>
+<h2 class="sec">Vans I've built</h2>
 <div class="grid3" id="buildlist"></div>
 </div></section>
 
-<section class="about" id="about" hidden><div class="wrap">
-<div class="pic"><img id="abimg" loading="lazy" src="" alt=""></div>
-<div class="txt">
-<p class="eyebrow">About me</p>
-<h2 class="sec" id="abtitle"></h2>
-<div id="abtext"></div>
-<ul class="abpts" id="abpts"></ul>
-</div>
-</div></section>
-
-<section class="pad" id="how"><div class="wrap">
-<p class="eyebrow">How it works</p>
-<h2 class="sec">Four steps to the open road</h2>
-<div class="grid4" id="steps"></div>
-</div></section>
-
-<section class="pk" id="packages"><div class="wrap">
-<p class="eyebrow">Packages</p>
-<h2 class="sec">Pick a starting point</h2>
-<div class="grid3" id="pkgs"></div>
-</div></section>
-
 <section class="pl" id="planner" hidden><div class="wrap">
-<p class="eyebrow">Price planner</p>
-<h2 class="sec">Plan your build</h2>
-<p class="lead">Pick what you'd like in your van and get a rough price straight away, no enquiry needed.</p>
+<p class="eyebrow">Plan your build</p>
+<h2 class="sec">Choose a package, make it yours</h2>
+<p class="lead">Pick a starting package, add what you'd like and see a rough price straight away.</p>
 <div class="plgrid">
 <div class="plsteps" id="plsteps"></div>
 <div class="plbar" id="plbar" hidden><span id="plbaramt"></span><a href="#plsummary">See summary</a></div>
 <aside class="pltotal" id="plsummary" aria-live="polite">
 <p class="lbl">Your estimate</p>
-<p class="amt" id="plamt">Pick a van size</p>
+<p class="amt" id="plamt">Pick a package</p>
 <ul id="plsum"></ul>
 <p class="note" id="plnote"></p>
 <button type="button" id="plgo" disabled>Get a quote for this build</button>
@@ -197,6 +187,28 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;
 </form>
 </div></section>
 
+<section class="pad" id="how"><div class="wrap">
+<p class="eyebrow">How it works</p>
+<h2 class="sec">Four steps to the open road</h2>
+<div class="grid4" id="steps"></div>
+</div></section>
+
+<section class="about" id="about" hidden><div class="wrap">
+<div class="pic"><img id="abimg" loading="lazy" src="" alt=""></div>
+<div class="txt">
+<p class="eyebrow">About me</p>
+<h2 class="sec" id="abtitle"></h2>
+<div id="abtext"></div>
+<ul class="abpts" id="abpts"></ul>
+</div>
+</div></section>
+
+<section class="pad" id="builds"><div class="wrap">
+<p class="eyebrow">What we build</p>
+<h2 class="sec">From bare panels to a home on wheels</h2>
+<div class="grid4" id="services"></div>
+</div></section>
+
 <footer><div class="wrap"><span class="logo" data-k="brand" style="font-size:22px">Kamppis</span><span id="foot"></span></div></footer>
 
 <script>
@@ -217,13 +229,6 @@ function render(c){
     ${p.length>1?`<div class="thumbs">${p.slice(1).map((t,j)=>`<img loading="lazy" src="${esc(t.src)}" alt="${esc(t.alt)}">`).join('')}</div>`:''}
     <div class="body"><h3>${esc(b.title)}</h3><p>${esc(b.text)}</p></div></article>`}).join('');
   $('steps').innerHTML=c.steps.map((s,i)=>`<div class="step"><p class="n">${String(i+1).padStart(2,'0')}</p><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join('');
-  $('pkgs').innerHTML=c.packages.map((p,i)=>{
-    const z=p.size&&c.planner&&c.planner.sizes?c.planner.sizes.find(x=>x.key===p.size):null;
-    const price=z?'from '+money(startOf(z))+' AUD':p.price;
-    const inc=z?c.planner.groups.map(g=>{const k=incl(g,z.key);return k>=0?g.title+': '+g.options[k].name:null}).filter(Boolean):[];
-    return `<div class="pkg${p.featured?' feat':''}"><h3>${esc(p.name)}</h3>${z?`<p class="pksize">${esc(z.name)}</p>`:''}<p>${esc(p.text)}</p>`+
-      (inc.length?`<ul class="pkinc">${inc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
-      `<p class="price">${esc(price)}</p>`+(z?`<button type="button" class="pkbtn" data-pk="${i}">Start with this build</button>`:'')+`</div>`}).join('');
   $('pkgselect').innerHTML='<option>Not sure yet</option>'+c.packages.map(p=>`<option>${esc(p.name)}</option>`).join('');
   $('qtitle').textContent=c.quote.title;$('qtext').textContent=c.quote.text;
   $('mail').textContent=c.email;$('mail').href='mailto:'+c.email;
@@ -251,16 +256,29 @@ function renderPlanner(pl){
   const sec=$('planner');
   if(!pl||!pl.sizes||!pl.groups||!pl.groups.length){sec.hidden=true;return}
   sec.hidden=false;$('plnote').textContent=pl.note||'';
-  const steps=$('plsteps');steps.replaceChildren();
+  const steps=$('plsteps');const keep=[...steps.querySelectorAll('.pcards,.chips.row')].map(e=>e.scrollLeft);steps.replaceChildren();
   const mkStep=(n,title,help)=>{const d=document.createElement('div');d.className='plstep';
     const h=document.createElement('h3');h.textContent=n+'. '+title;d.append(h);
     if(help){const p=document.createElement('p');p.textContent=help;d.append(p)}
-    const c=document.createElement('div');c.className='chips';d.append(c);steps.append(d);return c};
+    const c=document.createElement('div');c.className='chips row';d.append(c);steps.append(d);return c};
   const chip=(label,sub,pressed,onclick)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',pressed?'true':'false');
     b.append(label);if(sub){const s=document.createElement('small');s.textContent=sub;b.append(s)}b.onclick=onclick;return b};
-  const sc=mkStep(1,'Van size','Which van are we building in?');
-  pl.sizes.forEach(z=>{const st=startOf(z);
-    sc.append(chip(z.name,[z.examples,st?'from '+money(st):''].filter(Boolean).join(' · '),PL.size===z.key,()=>{plStart(pl,z.key);renderPlanner(pl)}))});
+  const pk=(C&&C.packages||[]).map((p,i)=>({p,i,z:p.size?pl.sizes.find(x=>x.key===p.size):null})).filter(x=>x.z);
+  if(pk.length){
+    const d=document.createElement('div');d.className='plstep';
+    d.innerHTML='<h3>1. Choose your van package</h3><p>Pick one to start from, then add what you like.</p>';
+    const row=document.createElement('div');row.className='pcards';d.append(row);steps.append(d);
+    pk.forEach(({p,z})=>{const b=document.createElement('button');b.type='button';b.className='pcard';
+      b.setAttribute('aria-pressed',PL.pkg===p.name?'true':'false');
+      const inc=pl.groups.map(g=>{const k=incl(g,z.key);return k>=0?g.title+': '+g.options[k].name:null}).filter(Boolean);
+      const add=(cls,t,tag)=>{const e=document.createElement(tag||'span');e.className=cls;e.textContent=t;b.append(e)};
+      add('',p.name,'b');add('sz',z.name);if(p.text)add('in',p.text);if(inc.length)add('in',inc.join(' · '));add('pr','from '+money(startOf(z))+' AUD');
+      b.onclick=()=>{plStart(pl,z.key);PL.pkg=p.name;renderPlanner(pl);const sel=steps.querySelector('.pcard[aria-pressed=true]');if(sel)sel.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})};row.append(b)});
+  }else{
+    const sc=mkStep(1,'Van size','Which van are we building in?');
+    pl.sizes.forEach(z=>{const st=startOf(z);
+      sc.append(chip(z.name,[z.examples,st?'from '+money(st):''].filter(Boolean).join(' · '),PL.size===z.key,()=>{plStart(pl,z.key);renderPlanner(pl)}))});
+  }
   let n=2;
   if(PL.size)pl.groups.forEach((g,gi)=>{
     const opts=g.options.map((o,oi)=>({o,oi})).filter(x=>avail(x.o,PL.size));
@@ -275,6 +293,7 @@ function renderPlanner(pl){
       opts.forEach(({o,oi})=>c.append(chip(o.name,oi===inc?'Included':'',cur===oi,()=>{PL.pick[gi]=oi;renderPlanner(pl)})));
     }
   });
+  [...steps.querySelectorAll('.pcards,.chips.row')].forEach((e,i)=>{if(keep[i])e.scrollLeft=keep[i]});
   // total = starter + upgrades
   const size=pl.sizes.find(z=>z.key===PL.size);
   const starter=startOf(size);
@@ -291,7 +310,7 @@ function renderPlanner(pl){
   }
   const r=(Number(pl.range)||0)/100;
   const lo=Math.floor((starter+up*(1-r))/100)*100,hi=Math.ceil((starter+up*(1+r))/100)*100;
-  let amt='Pick a van size';
+  let amt='Pick a package';
   if(size)amt=up<=0?(starter?'From '+money(starter+Math.max(up,0))+' AUD':'Pick some options'):(r?money(lo)+' – '+money(hi):money(starter+up))+' AUD';
   $('plamt').textContent=amt;
   const head=size?[(PL.pkg?PL.pkg+' ('+size.name+')':size.name)+(starter?' starter package: '+money(starter):'')].concat(ess(size)?['Includes essential materials (insulation, lining, flooring, timber, fixings): '+money(ess(size))]:[]):[];
@@ -309,13 +328,6 @@ function renderPlanner(pl){
 }
 
 
-// package cards load their starter build into the planner
-$('pkgs').addEventListener('click',e=>{
-  const b=e.target.closest('.pkbtn');if(!b||!C||!C.planner)return;
-  const p=C.packages[Number(b.dataset.pk)];if(!p||!p.size)return;
-  plStart(C.planner,p.size);PL.pkg=p.name;renderPlanner(C.planner);
-  $('planner').scrollIntoView({behavior:'smooth'});
-});
 // tap a thumbnail to make it the big photo
 $('buildlist').addEventListener('click',e=>{
   const t=e.target.closest('.thumbs img');if(!t)return;
