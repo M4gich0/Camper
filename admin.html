@@ -94,9 +94,9 @@ textarea{resize:vertical;min-height:70px}
 
 <section id="tab-settings" class="hidden">
 <h2>Log in</h2>
-<p class="hint">Your GitHub token is kept safely in your Google Apps Script, not in this browser. Here you only need the web app URL and your admin key (the SECRET_KEY in the script).</p>
+<p class="hint">Your GitHub token is kept safely in your Google Apps Script, not in this browser. Here you only need your admin key (the SECRET_KEY in the script).</p>
 <div class="box">
-<label>Web app URL (from Google Apps Script)<input type="url" id="s-enqurl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+<details id="s-urlbox"><summary class="hint" style="cursor:pointer;margin-bottom:10px">Web app URL (filled in automatically)</summary><label>Web app URL (from Google Apps Script)<input type="url" id="s-enqurl" placeholder="https://script.google.com/macros/s/…/exec"></label></details>
 <label>Admin key (the SECRET_KEY in the script)<input type="password" id="s-enqkey" autocomplete="current-password"></label>
 <label class="check"><input type="checkbox" id="s-remember"> Remember me on this device (leave off on a shared or library computer)</label>
 <label class="check"><input type="checkbox" id="s-useform"> Send the website's quote form to this Google Sheet (instead of FormSubmit email)</label>
@@ -150,7 +150,7 @@ async function gh(path,opts={}){
 }
 async function load(){
   const c=cfg();
-  if(!c.enqurl||!c.enqkey){setStatus('Start in Settings: paste your web app URL and admin key to log in.','err');showTab('settings');return}
+  if(!c.enqurl||!c.enqkey){setStatus('Log in: type your admin key in Settings.','err');showTab('settings');return}
   setStatus('Loading content…');
   try{
     const f=await gh('content.json');
@@ -522,7 +522,7 @@ function drawBookings(s,list){
 }
 
 // ---------- settings & tabs ----------
-function fillSettings(){const c=cfg();$('s-enqurl').value=c.enqurl;$('s-enqkey').value=c.enqkey;$('s-remember').checked=!!LS.get('enqkey');$('s-useform').checked=!!(C&&C.formEndpoint);$('s-token').value='';ghState()}
+function fillSettings(){const c=cfg();$('s-enqurl').value=c.enqurl;$('s-urlbox').open=!c.enqurl;$('s-enqkey').value=c.enqkey;$('s-remember').checked=!!LS.get('enqkey');$('s-useform').checked=!!(C&&C.formEndpoint);$('s-token').value='';ghState()}
 async function ghState(){const el=$('s-ghstate');const c=cfg();if(!c.enqurl||!c.enqkey){el.textContent='Log in first to see whether a token is saved.';return}
   try{const d=await backend({op:'status'});el.className=d.hasToken?'okmsg':'err';el.textContent=d.hasToken?'A GitHub token is saved in your Apps Script (repo '+d.repo+'). You only need this box to replace it.':'No GitHub token saved yet. Paste one below.'}
   catch(e){el.className='err';el.textContent='Could not reach the backend: '+e.message}}
@@ -547,7 +547,9 @@ $('s-tokensave').onclick=async()=>{
 $('s-forget').onclick=()=>{if(confirm('Log out on this device?')){['token','repo','branch','enqurl','enqkey'].forEach(LS.del);SS.del('enqkey');fillSettings();$('s-msg').textContent='Logged out on this device.'}};
 function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='settings')fillSettings()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-fillSettings();load();
+// the web app URL is already public in the site's content.json (the quote form uses it), so read it from there
+async function autoUrl(){if(LS.get('enqurl'))return;try{const c=await (await fetch('content.json?v='+Date.now())).json();if(c.formEndpoint&&/^https:\/\/script\.google\.com\//.test(c.formEndpoint))LS.set('enqurl',c.formEndpoint)}catch(e){}}
+autoUrl().then(()=>{fillSettings();load()});
 </script>
 </body>
 </html>
