@@ -91,8 +91,10 @@ textarea{resize:vertical;min-height:70px}
 <button data-tab="builds">Past builds</button>
 <button data-tab="planner">Price planner</button>
 <button data-tab="design">Design</button>
+<button data-tab="shop">Shop</button>
 <button data-tab="enquiries">Enquiries</button>
 <button data-tab="bookings">Bookings</button>
+<button data-tab="orders">Orders</button>
 <button data-tab="settings">Settings</button>
 </div>
 <main>
@@ -102,6 +104,8 @@ textarea{resize:vertical;min-height:70px}
 <section id="tab-builds" class="hidden"></section>
 <section id="tab-planner" class="hidden"></section>
 <section id="tab-design" class="hidden"></section>
+<section id="tab-shop" class="hidden"></section>
+<section id="tab-orders" class="hidden"></section>
 
 <section id="tab-enquiries" class="hidden">
 <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Enquiries</h2>
@@ -132,6 +136,14 @@ textarea{resize:vertical;min-height:70px}
 </div>
 <button class="btn" id="s-tokensave">Save token to my Apps Script</button>
 <p id="s-tokenmsg" class="hint" style="margin-top:10px"></p>
+</div>
+<h2 style="margin-top:28px">Stripe payments</h2>
+<p class="hint" id="s-stripestate">Log in first to see whether payments are set up.</p>
+<div class="box">
+<p class="hint">Paste your Stripe <b>secret key</b> (Stripe → Developers → API keys). Start with the test key (sk_test_…) to try it, then swap to the live key. It is stored in your Apps Script, never in this browser.</p>
+<label>Stripe secret key<input type="password" id="s-stripe" autocomplete="off" placeholder="sk_test_… or sk_live_…"></label>
+<button class="btn" id="s-stripesave">Save key to my Apps Script</button>
+<p id="s-stripemsg" class="hint" style="margin-top:10px"></p>
 </div>
 </section>
 </main>
@@ -397,7 +409,7 @@ const FONT_PAIRS=[
  {id:'space',label:'Space Grotesk + Inter (techy)',head:"'Space Grotesk'",body:'Inter',q:'family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600'}];
 const THEME_KEYS=['teal','coral','rust','sand','sand2','card','ink','muted','mist'];
 const DEFAULT_THEME={colors:{teal:'#0E4A55',coral:'#F28A5B',rust:'#C4502F',sand:'#F6EEE1',sand2:'#EADBC4',card:'#FFFBF4',ink:'#14313A',muted:'#3E5A61',mist:'#D7E6E4'},font:'bricolage',corners:'round'};
-const SECTION_LIST=[{id:'work',label:'Past builds'},{id:'planner',label:'Plan your build',dark:true},{id:'quote',label:'Get a quote form'},{id:'builds',label:'What we build'},{id:'how',label:'How it works'},{id:'about',label:'About me'}];
+const SECTION_LIST=[{id:'work',label:'Past builds'},{id:'planner',label:'Plan your build',dark:true},{id:'shop',label:'Shop / deposits'},{id:'quote',label:'Get a quote form'},{id:'builds',label:'What we build'},{id:'how',label:'How it works'},{id:'about',label:'About me'}];
 
 const PRESETS=[
  {name:'Kamppis (surf)',colors:DEFAULT_THEME.colors},
@@ -411,7 +423,9 @@ const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min
 let prevTimer=null,prevFrame=null,prevWide=false;
 function sendPreview(){clearTimeout(prevTimer);prevTimer=setTimeout(()=>{try{prevFrame&&prevFrame.contentWindow.postMessage({type:'kamppis-preview',content:JSON.parse(JSON.stringify(C))},location.origin)}catch(e){}},150)}
 function themeOf(){if(!C.theme)C.theme=JSON.parse(JSON.stringify(DEFAULT_THEME));C.theme.colors=Object.assign({},DEFAULT_THEME.colors,C.theme.colors||{});if(!C.theme.font)C.theme.font=DEFAULT_THEME.font;if(!C.theme.corners)C.theme.corners='round';return C.theme}
-function sectionsOf(){const saved=Array.isArray(C.sections)?C.sections:[];return saved.filter(x=>SECTION_LIST.some(d=>d.id===x.id)).concat(SECTION_LIST.filter(d=>!saved.some(x=>x.id===d.id)).map(d=>({id:d.id,show:true,bg:''})))}
+let openSec=null;
+const CUSTOM_TYPES={text:'Text and photo',cards:'Cards (like What we build)',cta:'Call to action banner'};
+function sectionsOf(){const saved=Array.isArray(C.sections)?C.sections:[];return saved.filter(x=>SECTION_LIST.some(d=>d.id===x.id)||x.custom).concat(SECTION_LIST.filter(d=>!saved.some(x=>x.id===d.id)).map(d=>({id:d.id,show:true,bg:''})))}
 function designChanged(){markDirty();sendPreview();drawWarnings()}
 function drawWarnings(){const el=$('dwarn');if(!el)return;const c=themeOf().colors;const checks=[['Main text on the page background',c.ink,c.sand],['Light text on the header and dark sections',c.sand,c.teal],['Button text on buttons',c.ink,c.coral],['Soft text on cards',c.muted,c.card],['Soft text on the page background',c.muted,c.sand]];
   const bad=checks.filter(x=>ratio(x[1],x[2])<4.5);
@@ -428,14 +442,37 @@ function renderDesign(){
   const sample=h('div',{className:'fontsample'},h('div',{className:'h',style:'font-family:'+f.head+',sans-serif'},'Custom van conversions'),h('div',{className:'b',style:'font-family:'+f.body+',sans-serif'},'Built by hand for life on the road. This is how your body text will look.'));
   const fontSel=h('select',{on:{change:e=>{th.font=e.target.value;designChanged();renderDesign()}}},...FONT_PAIRS.map(x=>h('option',{value:x.id,selected:x.id===th.font},x.label)));
   const cornerSel=h('select',{on:{change:e=>{th.corners=e.target.value;designChanged()}}},h('option',{value:'round',selected:th.corners!=='square'},'Rounded (soft and friendly)'),h('option',{value:'square',selected:th.corners==='square'},'Square (sharp and minimal)'));
-  const secs=sectionsOf();
-  const secRow=(x,i)=>{const d=SECTION_LIST.find(z=>z.id===x.id);
-    const move=dir=>{const a=sectionsOf();const j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];C.sections=a;designChanged();renderDesign()};
-    const show=h('input',{type:'checkbox',checked:x.show!==false,on:{change:e=>{const a=sectionsOf();a[i].show=e.target.checked;C.sections=a;designChanged();renderDesign()}}});
-    const bg=d.dark?h('span',{className:'hint',style:'margin:0;font-size:12px'},'Dark section'):h('select',{on:{change:e=>{const a=sectionsOf();a[i].bg=e.target.value;C.sections=a;designChanged()}}},
+  C.sections=sectionsOf();const secs=C.sections;
+  const tin=(obj,key,label,area)=>h('label',{},label,h(area?'textarea':'input',Object.assign({value:obj[key]||'',on:{input:e=>{obj[key]=e.target.value;designChanged()}}},area?{rows:4}:{type:'text'})));
+  const editor=x=>{const parts=[tin(x,'eyebrow','Small heading'),tin(x,'title','Title')];
+    if(x.type==='text'){parts.push(tin(x,'text','Text (leave an empty line between paragraphs)',true),
+      h('div',{className:'row',style:'margin-bottom:12px'},x.image?h('img',{src:src(x.image),alt:'',style:'width:96px;height:72px;object-fit:cover;border-radius:10px'}):h('span',{className:'hint',style:'margin:0'},'No photo'),
+        h('button',{className:'btn light sm',on:{click:()=>picker(false,paths=>{x.image=paths[0];designChanged();renderDesign()})}},x.image?'Change photo':'Add photo'),
+        x.image?h('button',{className:'btn danger sm',on:{click:()=>{x.image='';designChanged();renderDesign()}}},'Remove'):null),
+      x.image?tin(x,'imageAlt','Photo description (for screen readers)'):null,
+      h('label',{},'Photo side',h('select',{on:{change:e=>{x.imgSide=e.target.value;designChanged()}}},h('option',{value:'left',selected:x.imgSide!=='right'},'Photo on the left'),h('option',{value:'right',selected:x.imgSide==='right'},'Photo on the right'))))}
+    else if(x.type==='cards'){if(!Array.isArray(x.cards))x.cards=[];parts.push(tin(x,'text','Intro text (optional)',true),
+      ...x.cards.map((k,j)=>h('div',{className:'box',style:'background:#fff'},h('div',{className:'itemhead'},h('b',{},'Card '+(j+1)),h('button',{className:'btn danger sm',on:{click:()=>{x.cards.splice(j,1);designChanged();renderDesign()}}},'Delete')),tin(k,'title','Card title'),tin(k,'text','Card text',true))),
+      h('button',{className:'btn light sm',style:'margin-bottom:12px',disabled:x.cards.length>=8,on:{click:()=>{x.cards.push({title:'',text:''});designChanged();renderDesign()}}},'+ Add card'))}
+    else{parts.push(tin(x,'text','Text',true),h('div',{className:'row2'},tin(x,'button','Button text'),tin(x,'link','Button link (#quote, https://…, mailto:…)')))}
+    parts.push(h('label',{className:'check'},h('input',{type:'checkbox',checked:!!x.menu,on:{change:e=>{x.menu=e.target.checked;designChanged();renderDesign()}}}),'Show in the menu'),
+      x.menu?tin(x,'menuLabel','Menu name (optional, uses the title if empty)'):null,
+      h('button',{className:'btn danger sm',on:{click:()=>{if(confirm('Delete this section?')){C.sections=C.sections.filter(y=>y!==x);openSec=null;designChanged();renderDesign()}}}},'Delete section'));
+    return h('div',{style:'width:100%;padding-top:10px;border-top:1px solid var(--line);margin-top:6px'},...parts.filter(Boolean))};
+  const secRow=(x,i)=>{const d=SECTION_LIST.find(z=>z.id===x.id)||{label:(x.title||'Untitled')+' · '+(CUSTOM_TYPES[x.type]||'Custom')};
+    const move=dir=>{const a=C.sections;const j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];designChanged();renderDesign()};
+    const show=h('input',{type:'checkbox',checked:x.show!==false,on:{change:e=>{x.show=e.target.checked;designChanged();renderDesign()}}});
+    const bg=d.dark?h('span',{className:'hint',style:'margin:0;font-size:12px'},'Dark section'):h('select',{on:{change:e=>{x.bg=e.target.value;designChanged()}}},
       ...[['','Default background'],['sand','Page background'],['sand2','Alternate background'],['card','Card colour']].map(o=>h('option',{value:o[0],selected:(x.bg||'')===o[0]},o[1])));
     return h('div',{className:'secrow'+(x.show===false?' hid':'')},h('b',{},d.label),bg,h('label',{className:'check'},show,'Show'),
-      h('button',{className:'btn light sm',disabled:i===0,title:'Move up',on:{click:()=>move(-1)}},'↑'),h('button',{className:'btn light sm',disabled:i===secs.length-1,title:'Move down',on:{click:()=>move(1)}},'↓'))};
+      h('button',{className:'btn light sm',disabled:i===0,title:'Move up',on:{click:()=>move(-1)}},'↑'),h('button',{className:'btn light sm',disabled:i===secs.length-1,title:'Move down',on:{click:()=>move(1)}},'↓'),
+      x.custom?h('button',{className:'btn sm',on:{click:()=>{openSec=openSec===x.id?null:x.id;renderDesign()}}},openSec===x.id?'Close':'Edit'):null,
+      x.custom&&openSec===x.id?editor(x):null)};
+  const addType=h('select',{style:'width:auto'},...Object.entries(CUSTOM_TYPES).map(([k,v])=>h('option',{value:k},v)));
+  const addRow=h('div',{className:'row',style:'margin-top:6px'},addType,h('button',{className:'btn',on:{click:()=>{const id='c_'+Date.now().toString(36);const ty=addType.value;
+    const x={id,custom:true,type:ty,show:true,bg:'',eyebrow:'',title:ty==='cta'?'Ready to start your build?':'New section',text:'',menu:false};
+    if(ty==='cards')x.cards=[{title:'',text:''},{title:'',text:''},{title:'',text:''}];if(ty==='cta'){x.button='Get a quote';x.link='#quote'}
+    C.sections.push(x);openSec=id;designChanged();renderDesign()}}},'+ Add section'));
   prevFrame=h('iframe',{src:'index.html?preview=1',loading:'lazy',title:'Site preview',on:{load:sendPreview}});
   const prevBox=h('div',{className:'prev',style:prevWide?'':'max-width:420px'},prevFrame);
   t.replaceChildren(
@@ -450,15 +487,78 @@ function renderDesign(){
     h('h2',{},'Fonts and corners'),
     h('div',{className:'box'},sample,h('label',{},'Font pair (headings + text)',fontSel),h('label',{},'Corners',cornerSel)),
     h('h2',{},'Sections'),
-    h('div',{className:'box'},h('p',{className:'hint'},'Use the arrows to change the order on the page. Untick Show to hide a section; the menu updates too. The top banner and the footer always stay first and last.'),...secs.map(secRow)),
+    h('div',{className:'box'},h('p',{className:'hint'},'Use the arrows to change the order on the page. Untick Show to hide a section; the menu updates too. The top banner and the footer always stay first and last. Add your own sections at the bottom.'),...secs.map(secRow),addRow),
     h('div',{className:'row',style:'justify-content:space-between;margin:28px 0 12px'},h('h2',{style:'margin:0'},'Preview'),
       h('button',{className:'btn light sm',on:{click:()=>{prevWide=!prevWide;renderDesign()}}},prevWide?'Phone size':'Wide size')),
     prevBox,
-    h('div',{className:'row',style:'margin-top:16px'},h('button',{className:'btn danger sm',on:{click:()=>{if(confirm('Go back to the original Kamppis colours, fonts and section order?')){delete C.theme;delete C.sections;designChanged();renderDesign()}}}},'Reset design'))
+    h('div',{className:'row',style:'margin-top:16px'},h('button',{className:'btn danger sm',on:{click:()=>{if(confirm('Go back to the original Kamppis colours, fonts and section order? Your own added sections are kept.')){delete C.theme;C.sections=(C.sections||[]).filter(x=>x.custom);designChanged();renderDesign()}}}},'Reset design'))
   );
   drawWarnings();
 }
-function renderAll(){if(!C.about){C.about=JSON.parse(JSON.stringify(DEFAULT_ABOUT));markDirty();setStatus('An About me section has been added under Texts & prices. Read it through, add a photo of yourself if you like, then tap Save & publish.','okmsg')}if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}if(addEssentials(C.planner)){markDirty();setStatus('Essential materials have been added to each van size (small $1,700, medium $2,150, large $2,600). Customers now see labour + materials. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner();renderDesign()}
+
+// ---------- shop ----------
+const DEFAULT_SHOP={enabled:false,eyebrow:'Book your build',title:'Secure your build slot',text:'Pay a deposit to lock in your place in the build calendar. It comes off the final price of your build.',currency:'aud',
+  products:[{id:'deposit',name:'Build deposit',price:500,text:'Locks in your build slot. Deducted from your final price.',maxQty:1,deposit:true,show:true,image:''}]};
+function shopOf(){if(!C.shop)C.shop=JSON.parse(JSON.stringify(DEFAULT_SHOP));if(!Array.isArray(C.shop.products))C.shop.products=[];return C.shop}
+function renderShop(){
+  const t=$('tab-shop');const sh=shopOf();
+  const tf=(obj,key,label,o={})=>field(obj,key,label,o);
+  const prodBox=(p,i)=>{
+    const num=(key,label,step)=>h('label',{},label,h('input',{type:'number',min:0,step:step||1,value:p[key]??'',on:{input:e=>{p[key]=e.target.value===''?'':Number(e.target.value);markDirty()}}}));
+    const img=h('div',{className:'row',style:'margin-bottom:12px'},p.image?h('img',{src:src(p.image),alt:'',style:'width:96px;height:72px;object-fit:cover;border-radius:10px'}):h('span',{className:'hint',style:'margin:0'},'No photo'),
+      h('button',{className:'btn light sm',on:{click:()=>picker(false,paths=>{p.image=paths[0];markDirty();renderShop()})}},p.image?'Change photo':'Add photo'),
+      p.image?h('button',{className:'btn danger sm',on:{click:()=>{p.image='';markDirty();renderShop()}}},'Remove photo'):null);
+    return h('div',{className:'box'},
+      h('div',{className:'itemhead'},h('b',{},p.name||'New product'),h('div',{className:'row'},
+        h('button',{className:'btn light sm',disabled:i===0,on:{click:()=>{[sh.products[i-1],sh.products[i]]=[sh.products[i],sh.products[i-1]];markDirty();renderShop()}}},'↑'),
+        h('button',{className:'btn danger sm',on:{click:()=>{if(confirm('Delete '+(p.name||'this product')+'?')){sh.products.splice(i,1);markDirty();renderShop()}}}},'Delete'))),
+      tf(p,'name','Name'),tf(p,'text','Description',{area:true,rows:2}),
+      h('div',{className:'row2'},num('price','Price ('+String(sh.currency||'aud').toUpperCase()+')',0.01),num('maxQty','Max per order')),
+      img,
+      h('label',{className:'check'},h('input',{type:'checkbox',checked:p.show!==false,on:{change:e=>{p.show=e.target.checked;markDirty()}}}),'Show on the site'),
+      h('label',{className:'check'},h('input',{type:'checkbox',checked:!!p.deposit,on:{change:e=>{sh.products.forEach(x=>x.deposit=false);p.deposit=e.target.checked;markDirty();renderShop()}}}),'Use as the deposit button in the price planner'));
+  };
+  t.replaceChildren(
+    h('h2',{},'Shop'),
+    h('p',{className:'hint'},'Sell deposits, products or services. Customers pay by card on Stripe\'s secure page, and paid orders show up under Orders. Set up your Stripe key in Settings first.'),
+    h('div',{className:'box'},
+      h('label',{className:'check'},h('input',{type:'checkbox',checked:!!sh.enabled,on:{change:e=>{sh.enabled=e.target.checked;markDirty()}}}),'Shop is open (show it on the site)'),
+      h('div',{className:'row2'},tf(sh,'eyebrow','Small heading'),h('label',{},'Currency',h('select',{on:{change:e=>{sh.currency=e.target.value;markDirty();renderShop()}}},...['aud','eur','usd','nzd','gbp'].map(c=>h('option',{value:c,selected:(sh.currency||'aud')===c},c.toUpperCase()))))),
+      tf(sh,'title','Section title'),tf(sh,'text','Section text',{area:true,rows:2}),
+      h('p',{className:'hint',style:'margin:0'},'Move the shop on the page under Design → Sections.')),
+    h('h2',{},'Products'),
+    ...sh.products.map(prodBox),
+    h('button',{className:'btn',on:{click:()=>{sh.products.push({id:'p'+Date.now().toString(36),name:'',price:'',text:'',maxQty:10,show:true,image:''});markDirty();renderShop()}}},'+ Add product')
+  );
+}
+// ---------- orders ----------
+let ORD=[];
+async function loadOrders(){
+  const t=$('tab-orders');
+  if(!cfg().enqurl||!cfg().enqkey){t.replaceChildren(h('h2',{},'Orders'),notConnected());return}
+  t.replaceChildren(h('h2',{},'Orders'),h('p',{className:'hint'},'Loading orders…'));
+  try{ORD=(await backend({op:'orders'})).orders||[];drawOrders()}catch(e){t.replaceChildren(h('h2',{},'Orders'),h('p',{className:'err'},'Could not load orders: '+e.message))}
+}
+function drawOrders(){
+  const t=$('tab-orders');const fmt=d=>{try{return new Date(d).toLocaleString('en-AU',{dateStyle:'medium',timeStyle:'short'})}catch(e){return d}};
+  const card=o=>{
+    const status=h('select',{style:'width:auto',on:{change:async e=>{const v=e.target.value;e.target.disabled=true;try{await backend({op:'orderStatus',order:o.id,status:v});o.status=v;drawOrders()}catch(err){alert('Could not update: '+err.message);e.target.disabled=false}}}},
+      ...['Pending','Paid','Done','Not paid','Refunded'].map(s=>h('option',{selected:o.status===s},s)));
+    const check=o.status==='Pending'?h('button',{className:'btn sm',on:{click:async ev=>{ev.target.disabled=true;ev.target.textContent='Checking…';try{const d=await backend({op:'checkOrder',order:o.id});o.status=d.status||o.status;drawOrders()}catch(err){alert(err.message);ev.target.disabled=false;ev.target.textContent='Check payment'}}}},'Check payment'):null;
+    return h('div',{className:'enq'+(o.status==='Paid'?' New':'')},
+      h('div',{className:'itemhead'},h('b',{},o.id+' · '+o.name),h('span',{className:'pill'},o.status)),
+      h('div',{className:'meta'},fmt(o.created)+' · '+o.email+(o.phone?' · '+o.phone:'')),
+      h('p',{},o.items),h('p',{style:'font-weight:700'},'Total: '+Number(o.total).toFixed(2)+' '+o.currency),
+      o.note?h('p',{},'Note: '+o.note):null,
+      h('div',{className:'row'},status,check,h('a',{className:'btn light sm',href:'mailto:'+o.email+'?subject='+encodeURIComponent('Your order '+o.id),style:'text-decoration:none;display:inline-flex;align-items:center'},'Email customer')));
+  };
+  const paid=ORD.filter(o=>o.status==='Paid'),rest=ORD.filter(o=>o.status!=='Paid');
+  t.replaceChildren(
+    h('div',{className:'row',style:'justify-content:space-between;margin-bottom:12px'},h('h2',{style:'margin:0'},'Orders'),h('button',{className:'btn sm',on:{click:loadOrders}},'Refresh')),
+    h('p',{className:'hint'},'Paid orders are highlighted. Set them to Done when handled. "Pending" means the customer started paying; tap Check payment to ask Stripe if it went through.'),
+    ...(ORD.length?[...paid,...rest].map(card):[h('p',{className:'hint'},'No orders yet.')]));
+}
+function renderAll(){if(!C.about){C.about=JSON.parse(JSON.stringify(DEFAULT_ABOUT));markDirty();setStatus('An About me section has been added under Texts & prices. Read it through, add a photo of yourself if you like, then tap Save & publish.','okmsg')}if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}if(addEssentials(C.planner)){markDirty();setStatus('Essential materials have been added to each van size (small $1,700, medium $2,150, large $2,600). Customers now see labour + materials. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner();renderDesign();renderShop()}
 
 // ---------- enquiries & bookings (Google Sheet) ----------
 const STATUSES=['New','Link sent','Booked','Replied','Done'];
@@ -613,7 +713,8 @@ function drawBookings(s,list){
 // ---------- settings & tabs ----------
 function fillSettings(){const c=cfg();$('s-enqurl').value=c.enqurl;$('s-urlbox').open=!c.enqurl;$('s-enqkey').value=c.enqkey;$('s-remember').checked=!!LS.get('enqkey');$('s-useform').checked=!!(C&&C.formEndpoint);$('s-token').value='';ghState()}
 async function ghState(){const el=$('s-ghstate');const c=cfg();if(!c.enqurl||!c.enqkey){el.textContent='Log in first to see whether a token is saved.';return}
-  try{const d=await backend({op:'status'});el.className=d.hasToken?'okmsg':'err';el.textContent=d.hasToken?'A GitHub token is saved in your Apps Script (repo '+d.repo+'). You only need this box to replace it.':'No GitHub token saved yet. Paste one below.'}
+  try{const d=await backend({op:'status'});el.className=d.hasToken?'okmsg':'err';el.textContent=d.hasToken?'A GitHub token is saved in your Apps Script (repo '+d.repo+'). You only need this box to replace it.':'No GitHub token saved yet. Paste one below.';
+    const st=$('s-stripestate');st.className=d.hasStripe?'okmsg':'hint';st.textContent=d.hasStripe?(d.stripeTest?'Stripe TEST key saved. Payments work with test cards only (4242 4242 4242 4242). Swap to the live key when you are ready.':'Stripe LIVE key saved. Real payments are on.'):(d.hasStripe===undefined?'Update your Apps Script to the newest version to use payments.':'No Stripe key saved yet.')}
   catch(e){el.className='err';el.textContent='Could not reach the backend: '+e.message}}
 $('s-save').onclick=()=>{
   const url=$('s-enqurl').value.trim(),key=$('s-enqkey').value.trim();
@@ -633,8 +734,10 @@ $('s-tokensave').onclick=async()=>{
   try{await backend({op:'setToken',token:t,repo:$('s-repo').value.trim(),branch:$('s-branch').value.trim()});$('s-token').value='';m.className='okmsg';m.textContent='Saved in your Apps Script. It is not stored in this browser.';$('s-msg').textContent='';ghState();if(!C)load()}
   catch(e){m.className='err';m.textContent='Could not save: '+e.message}
 };
+$('s-stripesave').onclick=async()=>{const m=$('s-stripemsg'),k=$('s-stripe').value.trim();if(!k){m.className='err';m.textContent='Paste your Stripe secret key first.';return}
+  m.className='hint';m.textContent='Saving…';try{const d=await backend({op:'setStripe',stripe:k});$('s-stripe').value='';m.className='okmsg';m.textContent=d.test?'Test key saved. Try a payment with the card 4242 4242 4242 4242, any future date and any CVC.':'Live key saved. Real payments are on.';ghState()}catch(e){m.className='err';m.textContent='Could not save: '+e.message}};
 $('s-forget').onclick=()=>{if(confirm('Log out on this device?')){['token','repo','branch','enqurl','enqkey'].forEach(LS.del);SS.del('enqkey');fillSettings();$('s-msg').textContent='Logged out on this device.'}};
-function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='settings')fillSettings()}
+function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings'||n==='orders')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='orders')loadOrders();if(n==='settings')fillSettings()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 // the web app URL is already public in the site's content.json (the quote form uses it), so read it from there
 async function autoUrl(){if(LS.get('enqurl'))return;try{const c=await (await fetch('content.json?v='+Date.now())).json();if(c.formEndpoint&&/^https:\/\/script\.google\.com\//.test(c.formEndpoint))LS.set('enqurl',c.formEndpoint)}catch(e){}}
