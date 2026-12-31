@@ -65,6 +65,23 @@ textarea{resize:vertical;min-height:70px}
 .cd:disabled{opacity:.3;cursor:default}
 .cd.has::after{content:'';position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--teal)}
 .cd.off.has::after{background:#fff}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.preset{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.preset i{display:inline-flex}.preset i b{width:16px;height:16px;border-radius:50%;margin-left:-4px;border:2px solid #fff;display:block}
+.colrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.col{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0;flex-direction:row}
+.col input[type=color]{width:44px;height:36px;border:0;padding:0;background:none;cursor:pointer;flex:none}
+.col span{flex:1;font-size:13px;color:var(--ink);font-weight:600;line-height:1.3}.col small{display:block;font-weight:400;color:var(--muted)}
+.col input[type=text]{width:92px;flex:none;padding:7px 8px;font-size:13px;font-family:monospace}
+.secrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.secrow b{flex:1 1 140px;font-size:15px}.secrow.hid b{color:#9AA7A9;text-decoration:line-through}
+.secrow select{width:auto;padding:7px 8px;font-size:13px}
+.secrow .check{margin:0;font-size:13px}
+.warn{background:#FCE9DF;color:#8A2E12;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;margin:8px 0 0}
+.prev{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;margin:0 auto}
+.prev iframe{width:100%;height:600px;border:0;display:block}
+.fontsample{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.fontsample .h{font-size:26px;font-weight:700;line-height:1.15}.fontsample .b{font-size:15px;margin-top:4px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -73,6 +90,7 @@ textarea{resize:vertical;min-height:70px}
 <button data-tab="texts" class="on">Texts & prices</button>
 <button data-tab="builds">Past builds</button>
 <button data-tab="planner">Price planner</button>
+<button data-tab="design">Design</button>
 <button data-tab="enquiries">Enquiries</button>
 <button data-tab="bookings">Bookings</button>
 <button data-tab="settings">Settings</button>
@@ -83,6 +101,7 @@ textarea{resize:vertical;min-height:70px}
 <section id="tab-texts"></section>
 <section id="tab-builds" class="hidden"></section>
 <section id="tab-planner" class="hidden"></section>
+<section id="tab-design" class="hidden"></section>
 
 <section id="tab-enquiries" class="hidden">
 <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Enquiries</h2>
@@ -369,7 +388,77 @@ function linkPackages(){
   return true;
 }
 const DEFAULT_ABOUT={"title": "Hi, I'm Marcus", "text": "I'm an electrician from Finland who got hooked on van life. I've built three campers of my own, from a small Mitsubishi Express in Queensland to a high-roof Ford Transit, so I know what actually works when you cook, sleep and live in a small space.\n\nPower is where my trade comes in. Batteries, solar, charging and 12-volt wiring are planned the way an electrician would: properly sized, fused and labelled, so everything is safe and easy to fix on the road.\n\nKamppis is me building your van around the way you travel, one build at a time. I'm setting up in Brisbane, and when I'm not in the workshop I'm probably out chasing a swell.", "photo": "express-cliff.jpg", "photoAlt": "Marcus's Mitsubishi Express camper parked below a rock face in Queensland", "points": [{"text": "Trained electrician"}, {"text": "3 campers built"}, {"text": "Free FaceTime chat first"}]};
-function renderAll(){if(!C.about){C.about=JSON.parse(JSON.stringify(DEFAULT_ABOUT));markDirty();setStatus('An About me section has been added under Texts & prices. Read it through, add a photo of yourself if you like, then tap Save & publish.','okmsg')}if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}if(addEssentials(C.planner)){markDirty();setStatus('Essential materials have been added to each van size (small $1,700, medium $2,150, large $2,600). Customers now see labour + materials. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner()}
+const FONT_PAIRS=[
+ {id:'bricolage',label:'Bricolage Grotesque + Inter (modern, friendly)',head:"'Bricolage Grotesque'",body:'Inter',q:'family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600'},
+ {id:'playfair',label:'Playfair Display + Source Sans (elegant)',head:"'Playfair Display'",body:"'Source Sans 3'",q:'family=Playfair+Display:wght@600;700;800&family=Source+Sans+3:wght@400;500;600'},
+ {id:'poppins',label:'Poppins (clean, round)',head:'Poppins',body:'Poppins',q:'family=Poppins:wght@400;500;600;700;800'},
+ {id:'montserrat',label:'Montserrat + Open Sans (bold, classic)',head:'Montserrat',body:"'Open Sans'",q:'family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;500;600'},
+ {id:'dmserif',label:'DM Serif Display + DM Sans (warm, editorial)',head:"'DM Serif Display'",body:"'DM Sans'",q:'family=DM+Serif+Display&family=DM+Sans:wght@400;500;600'},
+ {id:'space',label:'Space Grotesk + Inter (techy)',head:"'Space Grotesk'",body:'Inter',q:'family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600'}];
+const THEME_KEYS=['teal','coral','rust','sand','sand2','card','ink','muted','mist'];
+const DEFAULT_THEME={colors:{teal:'#0E4A55',coral:'#F28A5B',rust:'#C4502F',sand:'#F6EEE1',sand2:'#EADBC4',card:'#FFFBF4',ink:'#14313A',muted:'#3E5A61',mist:'#D7E6E4'},font:'bricolage',corners:'round'};
+const SECTION_LIST=[{id:'work',label:'Past builds'},{id:'planner',label:'Plan your build',dark:true},{id:'quote',label:'Get a quote form'},{id:'builds',label:'What we build'},{id:'how',label:'How it works'},{id:'about',label:'About me'}];
+
+const PRESETS=[
+ {name:'Kamppis (surf)',colors:DEFAULT_THEME.colors},
+ {name:'Forest',colors:{teal:'#24402F',coral:'#E3B04B',rust:'#9C5A1E',sand:'#F4F1E8',sand2:'#E2DCC8',card:'#FFFDF7',ink:'#1F2A22',muted:'#4C5A4F',mist:'#D5E2D6'}},
+ {name:'Night',colors:{teal:'#16161D',coral:'#F5C84C',rust:'#E0733A',sand:'#F2F0EB',sand2:'#E1DDD3',card:'#FFFFFF',ink:'#16161D',muted:'#4D4D57',mist:'#CFCFD8'}},
+ {name:'Clean white',colors:{teal:'#1B3A6B',coral:'#2F7DF6',rust:'#2F6BD1',sand:'#FFFFFF',sand2:'#F1F4F8',card:'#F7F9FC',ink:'#13233F',muted:'#4A5872',mist:'#D7E2F3'}},
+ {name:'Sunset',colors:{teal:'#5A2A3A',coral:'#FF8F5A',rust:'#C2410C',sand:'#FFF4EC',sand2:'#F8DFCF',card:'#FFFAF6',ink:'#3A1C26',muted:'#6B4752',mist:'#F3D9DF'}}];
+const COLOR_INFO={teal:['Header, footer & dark sections','Main brand colour'],coral:['Buttons & highlights','Also the picked options in the planner'],rust:['Accent text','Small headings and step numbers'],sand:['Page background','Also light text on dark areas'],sand2:['Alternate background','For sections you want to stand out'],card:['Cards & boxes',''],ink:['Main text','Also the footer background'],muted:['Soft text','Descriptions under headings'],mist:['Soft light text','On dark areas, e.g. the planner']};
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+let prevTimer=null,prevFrame=null,prevWide=false;
+function sendPreview(){clearTimeout(prevTimer);prevTimer=setTimeout(()=>{try{prevFrame&&prevFrame.contentWindow.postMessage({type:'kamppis-preview',content:JSON.parse(JSON.stringify(C))},location.origin)}catch(e){}},150)}
+function themeOf(){if(!C.theme)C.theme=JSON.parse(JSON.stringify(DEFAULT_THEME));C.theme.colors=Object.assign({},DEFAULT_THEME.colors,C.theme.colors||{});if(!C.theme.font)C.theme.font=DEFAULT_THEME.font;if(!C.theme.corners)C.theme.corners='round';return C.theme}
+function sectionsOf(){const saved=Array.isArray(C.sections)?C.sections:[];return saved.filter(x=>SECTION_LIST.some(d=>d.id===x.id)).concat(SECTION_LIST.filter(d=>!saved.some(x=>x.id===d.id)).map(d=>({id:d.id,show:true,bg:''})))}
+function designChanged(){markDirty();sendPreview();drawWarnings()}
+function drawWarnings(){const el=$('dwarn');if(!el)return;const c=themeOf().colors;const checks=[['Main text on the page background',c.ink,c.sand],['Light text on the header and dark sections',c.sand,c.teal],['Button text on buttons',c.ink,c.coral],['Soft text on cards',c.muted,c.card],['Soft text on the page background',c.muted,c.sand]];
+  const bad=checks.filter(x=>ratio(x[1],x[2])<4.5);
+  el.replaceChildren(...(bad.length?bad.map(x=>h('p',{className:'warn'},'⚠ Hard to read: '+x[0]+' ('+ratio(x[1],x[2]).toFixed(1)+':1, aim for 4.5 or more)')):[h('p',{className:'okmsg',style:'margin:8px 0 0;font-size:13px'},'✓ All text is easy to read with these colours.')]))}
+function loadAdminFont(f){let l=$('adminfont');if(!l){l=document.createElement('link');l.rel='stylesheet';l.id='adminfont';document.head.append(l)}l.href='https://fonts.googleapis.com/css2?'+f.q+'&display=swap'}
+function renderDesign(){
+  const t=$('tab-design');const th=themeOf();
+  const colorRow=k=>{const pick=h('input',{type:'color',value:th.colors[k]});const txt=h('input',{type:'text',value:th.colors[k],maxLength:7,spellcheck:false});
+    const set=v=>{th.colors[k]=v.toUpperCase();designChanged()};
+    pick.addEventListener('input',()=>{txt.value=pick.value.toUpperCase();set(pick.value)});
+    txt.addEventListener('input',()=>{let v=txt.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v)){pick.value=v.toLowerCase();set(v)}});
+    return h('label',{className:'col'},pick,h('span',{},COLOR_INFO[k][0],COLOR_INFO[k][1]?h('small',{},COLOR_INFO[k][1]):null),txt)};
+  const f=FONT_PAIRS.find(x=>x.id===th.font)||FONT_PAIRS[0];loadAdminFont(f);
+  const sample=h('div',{className:'fontsample'},h('div',{className:'h',style:'font-family:'+f.head+',sans-serif'},'Custom van conversions'),h('div',{className:'b',style:'font-family:'+f.body+',sans-serif'},'Built by hand for life on the road. This is how your body text will look.'));
+  const fontSel=h('select',{on:{change:e=>{th.font=e.target.value;designChanged();renderDesign()}}},...FONT_PAIRS.map(x=>h('option',{value:x.id,selected:x.id===th.font},x.label)));
+  const cornerSel=h('select',{on:{change:e=>{th.corners=e.target.value;designChanged()}}},h('option',{value:'round',selected:th.corners!=='square'},'Rounded (soft and friendly)'),h('option',{value:'square',selected:th.corners==='square'},'Square (sharp and minimal)'));
+  const secs=sectionsOf();
+  const secRow=(x,i)=>{const d=SECTION_LIST.find(z=>z.id===x.id);
+    const move=dir=>{const a=sectionsOf();const j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];C.sections=a;designChanged();renderDesign()};
+    const show=h('input',{type:'checkbox',checked:x.show!==false,on:{change:e=>{const a=sectionsOf();a[i].show=e.target.checked;C.sections=a;designChanged();renderDesign()}}});
+    const bg=d.dark?h('span',{className:'hint',style:'margin:0;font-size:12px'},'Dark section'):h('select',{on:{change:e=>{const a=sectionsOf();a[i].bg=e.target.value;C.sections=a;designChanged()}}},
+      ...[['','Default background'],['sand','Page background'],['sand2','Alternate background'],['card','Card colour']].map(o=>h('option',{value:o[0],selected:(x.bg||'')===o[0]},o[1])));
+    return h('div',{className:'secrow'+(x.show===false?' hid':'')},h('b',{},d.label),bg,h('label',{className:'check'},show,'Show'),
+      h('button',{className:'btn light sm',disabled:i===0,title:'Move up',on:{click:()=>move(-1)}},'↑'),h('button',{className:'btn light sm',disabled:i===secs.length-1,title:'Move down',on:{click:()=>move(1)}},'↓'))};
+  prevFrame=h('iframe',{src:'index.html?preview=1',loading:'lazy',title:'Site preview',on:{load:sendPreview}});
+  const prevBox=h('div',{className:'prev',style:prevWide?'':'max-width:420px'},prevFrame);
+  t.replaceChildren(
+    h('h2',{},'Design'),
+    h('p',{className:'hint'},'Change colours, fonts and the order of sections. The preview at the bottom updates as you go. Tap Save & publish to put it live.'),
+    h('h2',{},'Colour themes'),
+    h('div',{className:'box'},h('p',{className:'hint'},'Start from a theme, then fine-tune the colours below.'),
+      h('div',{className:'presets'},...PRESETS.map(p=>h('button',{className:'preset',type:'button',on:{click:()=>{th.colors=Object.assign({},p.colors);designChanged();renderDesign()}}},
+        h('i',{style:'padding-left:4px'},...['teal','coral','sand','ink'].map(k=>h('b',{style:'background:'+p.colors[k]}))),p.name)))),
+    h('h2',{},'Colours'),
+    h('div',{className:'box'},h('div',{className:'colrow'},...THEME_KEYS.map(colorRow)),h('div',{id:'dwarn'})),
+    h('h2',{},'Fonts and corners'),
+    h('div',{className:'box'},sample,h('label',{},'Font pair (headings + text)',fontSel),h('label',{},'Corners',cornerSel)),
+    h('h2',{},'Sections'),
+    h('div',{className:'box'},h('p',{className:'hint'},'Use the arrows to change the order on the page. Untick Show to hide a section; the menu updates too. The top banner and the footer always stay first and last.'),...secs.map(secRow)),
+    h('div',{className:'row',style:'justify-content:space-between;margin:28px 0 12px'},h('h2',{style:'margin:0'},'Preview'),
+      h('button',{className:'btn light sm',on:{click:()=>{prevWide=!prevWide;renderDesign()}}},prevWide?'Phone size':'Wide size')),
+    prevBox,
+    h('div',{className:'row',style:'margin-top:16px'},h('button',{className:'btn danger sm',on:{click:()=>{if(confirm('Go back to the original Kamppis colours, fonts and section order?')){delete C.theme;delete C.sections;designChanged();renderDesign()}}}},'Reset design'))
+  );
+  drawWarnings();
+}
+function renderAll(){if(!C.about){C.about=JSON.parse(JSON.stringify(DEFAULT_ABOUT));markDirty();setStatus('An About me section has been added under Texts & prices. Read it through, add a photo of yourself if you like, then tap Save & publish.','okmsg')}if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}if(addEssentials(C.planner)){markDirty();setStatus('Essential materials have been added to each van size (small $1,700, medium $2,150, large $2,600). Customers now see labour + materials. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner();renderDesign()}
 
 // ---------- enquiries & bookings (Google Sheet) ----------
 const STATUSES=['New','Link sent','Booked','Replied','Done'];
