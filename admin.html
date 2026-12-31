@@ -93,22 +93,27 @@ textarea{resize:vertical;min-height:70px}
 <section id="tab-bookings" class="hidden"></section>
 
 <section id="tab-settings" class="hidden">
-<h2>Settings</h2>
-<p class="hint">These are saved only in this browser on this device. Nobody visiting your site can see them.</p>
+<h2>Log in</h2>
+<p class="hint">Your GitHub token is kept safely in your Google Apps Script, not in this browser. Here you only need the web app URL and your admin key (the SECRET_KEY in the script).</p>
 <div class="box">
-<label>GitHub access token<input type="password" id="s-token" autocomplete="off" placeholder="github_pat_…"></label>
+<label>Web app URL (from Google Apps Script)<input type="url" id="s-enqurl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+<label>Admin key (the SECRET_KEY in the script)<input type="password" id="s-enqkey" autocomplete="current-password"></label>
+<label class="check"><input type="checkbox" id="s-remember"> Remember me on this device (leave off on a shared or library computer)</label>
+<label class="check"><input type="checkbox" id="s-useform"> Send the website's quote form to this Google Sheet (instead of FormSubmit email)</label>
+</div>
+<div class="row"><button class="btn" id="s-save">Log in</button><button class="btn danger" id="s-forget">Log out on this device</button></div>
+<p id="s-msg" class="hint" style="margin-top:12px"></p>
+<h2 style="margin-top:28px">GitHub token</h2>
+<p class="hint" id="s-ghstate">Log in first to see whether a token is saved.</p>
+<div class="box">
+<label>New GitHub token (only when setting up or replacing it)<input type="password" id="s-token" autocomplete="off" placeholder="github_pat_…"></label>
 <div class="row2">
 <label>GitHub repo (owner/name)<input type="text" id="s-repo" placeholder="M4gich0/Camper"></label>
 <label>Branch<input type="text" id="s-branch" placeholder="main"></label>
 </div>
+<button class="btn" id="s-tokensave">Save token to my Apps Script</button>
+<p id="s-tokenmsg" class="hint" style="margin-top:10px"></p>
 </div>
-<div class="box">
-<label>Enquiries web app URL (from Google Apps Script)<input type="url" id="s-enqurl" placeholder="https://script.google.com/macros/s/…/exec"></label>
-<label>Enquiries secret key (the SECRET_KEY in the script)<input type="password" id="s-enqkey" autocomplete="off"></label>
-<label class="check"><input type="checkbox" id="s-useform"> Send the website's quote form to this Google Sheet (instead of FormSubmit email)</label>
-</div>
-<div class="row"><button class="btn" id="s-save">Save settings and connect</button><button class="btn danger" id="s-forget">Forget on this device</button></div>
-<p id="s-msg" class="hint" style="margin-top:12px"></p>
 </section>
 </main>
 
@@ -124,7 +129,15 @@ const b64utf8=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'
 
 let C=null, SHA=null, dirty=false;
 const pending={}; // path -> {b64, preview}
-const cfg=()=>({token:LS.get('token'),repo:LS.get('repo')||'M4gich0/Camper',branch:LS.get('branch')||'main',enqurl:LS.get('enqurl'),enqkey:LS.get('enqkey')});
+const SS={get:k=>{try{return sessionStorage.getItem('kamppis_'+k)||''}catch(e){return ''}},set:(k,v)=>{try{sessionStorage.setItem('kamppis_'+k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem('kamppis_'+k)}catch(e){}}};
+const cfg=()=>({enqurl:LS.get('enqurl'),enqkey:LS.get('enqkey')||SS.get('enqkey')});
+try{localStorage.removeItem('kamppis_token')}catch(e){} // old setup kept the GitHub token in the browser
+async function backend(body){
+  const c=cfg();
+  const r=await fetch(c.enqurl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:c.enqkey},body))});
+  let d;try{d=await r.json()}catch(e){throw new Error('The backend did not answer. Check the web app URL and that the script is deployed.')}
+  if(d.error)throw new Error(d.error);return d;
+}
 
 function setStatus(msg,cls){const s=$('status');s.textContent=msg;s.className=cls||'hint'}
 function markDirty(){dirty=true;$('dirty').textContent='Unsaved changes';$('savebtn').disabled=false}
@@ -132,22 +145,17 @@ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.return
 
 // ---------- GitHub ----------
 async function gh(path,opts={}){
-  const c=cfg();
-  const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`+(opts.method?'':`?ref=${encodeURIComponent(c.branch)}`),{
-    method:opts.method||'GET',
-    headers:{'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json'},
-    body:opts.body?JSON.stringify(opts.body):undefined});
-  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error(`GitHub ${r.status}: ${m||r.statusText}`)}
-  return r.json();
+  if(opts.method==='PUT')return backend({op:'put',path,content:opts.body.content,sha:opts.body.sha,message:opts.body.message});
+  return backend({op:'get',path});
 }
 async function load(){
   const c=cfg();
-  if(!c.token){setStatus('Start in Settings: paste your GitHub token to connect.','err');showTab('settings');return}
+  if(!c.enqurl||!c.enqkey){setStatus('Start in Settings: paste your web app URL and admin key to log in.','err');showTab('settings');return}
   setStatus('Loading content…');
   try{
     const f=await gh('content.json');
     SHA=f.sha;C=JSON.parse(b64utf8(f.content));
-    setStatus('Connected to '+c.repo+'. Edit below, then tap Save & publish.','okmsg');
+    setStatus('Connected. Edit below, then tap Save & publish.','okmsg');
     renderAll();
   }catch(e){setStatus('Could not load content.json: '+e.message,'err');showTab('settings')}
 }
@@ -157,12 +165,12 @@ async function save(){
     const paths=Object.keys(pending);
     for(let i=0;i<paths.length;i++){
       $('dirty').textContent=`Uploading photo ${i+1} of ${paths.length}…`;
-      await gh(paths[i],{method:'PUT',body:{message:'Add photo '+paths[i],content:pending[paths[i]].b64,branch:cfg().branch}});
+      await gh(paths[i],{method:'PUT',body:{message:'Add photo '+paths[i],content:pending[paths[i]].b64}});
       delete pending[paths[i]];
     }
     $('dirty').textContent='Saving texts…';
-    const res=await gh('content.json',{method:'PUT',body:{message:'Update site content',content:utf8b64(JSON.stringify(C,null,2)+'\n'),sha:SHA,branch:cfg().branch}});
-    SHA=res.content.sha;dirty=false;setStatus('');
+    const res=await gh('content.json',{method:'PUT',body:{message:'Update site content',content:utf8b64(JSON.stringify(C,null,2)+'\n'),sha:SHA}});
+    SHA=res.sha;dirty=false;setStatus('');
     $('dirty').textContent='Saved. Live on the site in about a minute.';
   }catch(e){
     $('dirty').textContent='Save failed: '+e.message;btn.disabled=false;
@@ -514,16 +522,29 @@ function drawBookings(s,list){
 }
 
 // ---------- settings & tabs ----------
-function fillSettings(){const c=cfg();$('s-token').value=c.token;$('s-repo').value=LS.get('repo');$('s-branch').value=LS.get('branch');$('s-enqurl').value=c.enqurl;$('s-enqkey').value=c.enqkey;$('s-useform').checked=!!(C&&C.formEndpoint)}
+function fillSettings(){const c=cfg();$('s-enqurl').value=c.enqurl;$('s-enqkey').value=c.enqkey;$('s-remember').checked=!!LS.get('enqkey');$('s-useform').checked=!!(C&&C.formEndpoint);$('s-token').value='';ghState()}
+async function ghState(){const el=$('s-ghstate');const c=cfg();if(!c.enqurl||!c.enqkey){el.textContent='Log in first to see whether a token is saved.';return}
+  try{const d=await backend({op:'status'});el.className=d.hasToken?'okmsg':'err';el.textContent=d.hasToken?'A GitHub token is saved in your Apps Script (repo '+d.repo+'). You only need this box to replace it.':'No GitHub token saved yet. Paste one below.'}
+  catch(e){el.className='err';el.textContent='Could not reach the backend: '+e.message}}
 $('s-save').onclick=()=>{
-  LS.set('token',$('s-token').value.trim());LS.set('repo',$('s-repo').value.trim());LS.set('branch',$('s-branch').value.trim());
-  LS.set('enqurl',$('s-enqurl').value.trim());LS.set('enqkey',$('s-enqkey').value.trim());
-  const use=$('s-useform').checked,url=$('s-enqurl').value.trim();
-  const apply=()=>{if(C){const want=use&&url?url:'';if((C.formEndpoint||'')!==want){C.formEndpoint=want;markDirty();$('s-msg').textContent='Settings saved. Tap Save & publish so the website form uses the new setting.'}else $('s-msg').textContent='Settings saved.'}};
-  if(C)apply();else load().then(()=>{apply();if(C)showTab('texts')});
-  $('s-msg').className='okmsg';$('s-msg').textContent='Settings saved.';
+  const url=$('s-enqurl').value.trim(),key=$('s-enqkey').value.trim();
+  LS.set('enqurl',url);
+  if($('s-remember').checked){LS.set('enqkey',key);SS.del('enqkey')}else{SS.set('enqkey',key);LS.del('enqkey')}
+  const use=$('s-useform').checked;
+  const apply=()=>{if(C){const want=use&&url?url:'';if((C.formEndpoint||'')!==want){C.formEndpoint=want;markDirty();$('s-msg').textContent='Logged in. Tap Save & publish so the website form uses the new setting.'}else $('s-msg').textContent='Logged in.'}};
+  $('s-msg').className='okmsg';$('s-msg').textContent='Logging in…';
+  ghState();
+  if(C)apply();else load().then(()=>{if(C){apply();showTab('texts')}else{$('s-msg').className='err';$('s-msg').textContent=$('status').textContent}});
 };
-$('s-forget').onclick=()=>{if(confirm('Remove your token and keys from this device?')){['token','repo','branch','enqurl','enqkey'].forEach(LS.del);fillSettings();$('s-msg').textContent='Removed from this device.'}};
+$('s-tokensave').onclick=async()=>{
+  const m=$('s-tokenmsg'),t=$('s-token').value.trim();
+  if(!cfg().enqurl||!cfg().enqkey){m.className='err';m.textContent='Log in above first.';return}
+  if(!t&&!$('s-repo').value.trim()&&!$('s-branch').value.trim()){m.className='err';m.textContent='Paste a token first.';return}
+  m.className='hint';m.textContent='Saving…';
+  try{await backend({op:'setToken',token:t,repo:$('s-repo').value.trim(),branch:$('s-branch').value.trim()});$('s-token').value='';m.className='okmsg';m.textContent='Saved in your Apps Script. It is not stored in this browser.';$('s-msg').textContent='';ghState();if(!C)load()}
+  catch(e){m.className='err';m.textContent='Could not save: '+e.message}
+};
+$('s-forget').onclick=()=>{if(confirm('Log out on this device?')){['token','repo','branch','enqurl','enqkey'].forEach(LS.del);SS.del('enqkey');fillSettings();$('s-msg').textContent='Logged out on this device.'}};
 function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='settings')fillSettings()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 fillSettings();load();
