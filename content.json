@@ -143,7 +143,7 @@
     "text": "Send a few details and we'll get back to you with ideas and a rough price."
   },
   "planner": {
-    "range": 10,
+    "range": 15,
     "note": "This is a rough estimate. Your final price depends on your van and the details we agree on the call.",
     "sizes": [
       {
@@ -362,15 +362,15 @@
             "large": 1200
           },
           {
-            "name": "Outside kitchen",
-            "small": "",
-            "medium": 0,
-            "large": 0
+            "name": "Pullout kitchen",
+            "small": 500,
+            "medium": 800,
+            "large": 1500
           },
           {
             "name": "Air conditioning",
             "small": "",
-            "medium": "",
+            "medium": 1700,
             "large": 3000
           },
           {
