@@ -3,7 +3,7 @@
   "city": "Brisbane",
   "abn": "-",
   "email": "marcusbockerman@gmail.com",
-  "formEndpoint": "https://script.google.com/macros/s/AKfycbyXTmHC3IkcbLW6cEqu6fYfwUaRPYrWzkaj6YkDZYNTNrbBPinJ7jsDSx3P4FjAtYnePg/exec",
+  "formEndpoint": "",
   "hero": {
     "eyebrow": "Custom van conversions",
     "headline": "Your van, built for the coast road.",
@@ -444,7 +444,7 @@
     }
   ],
   "shop": {
-    "enabled": false,
+    "enabled": true,
     "eyebrow": "Book your build",
     "title": "Secure your build slot",
     "text": "Pay a deposit to lock in your place in the build calendar. It comes off the final price of your build.",
@@ -461,5 +461,12 @@
         "image": ""
       }
     ]
-  }
+  },
+  "labels": {},
+  "seo": {
+    "title": "",
+    "description": "",
+    "image": ""
+  },
+  "legal": {}
 }
