@@ -323,34 +323,6 @@
         ]
       },
       {
-        "title": "Inside kitchen",
-        "help": "A kitchen inside the van, usable in any weather",
-        "type": "one",
-        "options": [
-          {
-            "name": "Budget",
-            "small": "",
-            "medium": 500,
-            "large": 600,
-            "inStarter": {
-              "large": true
-            }
-          },
-          {
-            "name": "Pro",
-            "small": "",
-            "medium": 1200,
-            "large": 1450
-          },
-          {
-            "name": "Lux",
-            "small": "",
-            "medium": "",
-            "large": 2450
-          }
-        ]
-      },
-      {
         "title": "Pull-out Kitchen",
         "help": "Drawn out kitchen for outdoor cooking",
         "type": "one",
