@@ -453,7 +453,7 @@
     }
   ],
   "shop": {
-    "enabled": true,
+    "enabled": false,
     "eyebrow": "Book your build",
     "title": "Secure your build slot",
     "text": "Pay a deposit to lock in your place in the build calendar. It comes off the final price of your build.",
