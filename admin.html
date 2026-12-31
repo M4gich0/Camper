@@ -97,6 +97,7 @@ textarea{resize:vertical;min-height:70px}
 <button data-tab="enquiries">Enquiries</button>
 <button data-tab="bookings">Bookings</button>
 <button data-tab="orders">Orders</button>
+<button data-tab="translations">Languages</button>
 <button data-tab="settings">Settings</button>
 </div>
 <main>
@@ -108,6 +109,7 @@ textarea{resize:vertical;min-height:70px}
 <section id="tab-design" class="hidden"></section>
 <section id="tab-shop" class="hidden"></section>
 <section id="tab-orders" class="hidden"></section>
+<section id="tab-translations" class="hidden"></section>
 
 <section id="tab-enquiries" class="hidden">
 <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Enquiries</h2>
@@ -258,7 +260,7 @@ function renderTexts(){
   const heroPrev=h('img',{src:src(hero.image),alt:'',style:'width:100%;max-width:360px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px'});
   t.replaceChildren(
     h('h2',{},'Basics'),
-    h('div',{className:'box'},h('div',{className:'row2'},field(C,'brand','Business name'),field(C,'city','City (shown at the top)'),field(C,'email','Contact email',{type:'email'}),field(C,'abn','ABN'))),
+    h('div',{className:'box'},h('div',{className:'row2'},field(C,'brand','Business name'),field(C,'tagline','Footer line (e.g. Custom van conversions)'),field(C,'city','City (shown at the top)'),field(C,'country','Country (shown after the city)'),field(C,'email','Contact email',{type:'email'}),field(C,'abn','Business ID (ABN / Y-tunnus)'))),
     h('h2',{},'Top of the page'),
     h('div',{className:'box'},
       field(hero,'eyebrow','Small line above the headline'),
@@ -295,9 +297,35 @@ function renderTexts(){
     h('p',{className:'hint'},'Short highlights shown as badges under your story:'),
     listEditor(C.about.points,x=>field(x,'text','Highlight'),()=>({text:''}),'Highlight'),
     h('h2',{},'Quote section'),
-    h('div',{className:'box'},field(C.quote,'title','Heading'),field(C.quote,'text','Text',{area:true}))
+    h('div',{className:'box'},field(C.quote,'title','Heading'),field(C.quote,'text','Text',{area:true})),
+    h('h2',{},'Section headings and buttons'),
+    labelsBox(),
+    h('h2',{},'Search and sharing'),
+    seoBox(),
+    h('h2',{},'Legal pages'),
+    legalBox()
   );
 }
+function seoBox(){if(!C.seo)C.seo={title:'',description:'',image:''};const sv=C.seo;
+  const prev=h('img',{src:src(sv.image||C.hero.image),alt:'',style:'width:100%;max-width:300px;aspect-ratio:1.91;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px'});
+  const cnt=(el,max)=>{const c=h('small',{style:'font-weight:400'});const upd=()=>{c.textContent=' ('+el.value.length+'/'+max+')';c.style.color=el.value.length>max?'var(--rust)':''};el.addEventListener('input',upd);upd();return c};
+  const ti=h('input',{type:'text',value:sv.title||'',placeholder:(C.brand||'')+' | '+(C.tagline||''),on:{input:e=>{sv.title=e.target.value;markDirty()}}});
+  const de=h('textarea',{rows:3,value:sv.description||'',on:{input:e=>{sv.description=e.target.value;markDirty()}}});
+  return h('div',{className:'box'},h('p',{className:'hint'},'How the site shows up on Google and when someone shares the link. Empty boxes use your business name and the top of the page.'),
+    h('label',{},h('span',{},'Page title',cnt(ti,60)),ti),h('label',{},h('span',{},'Description',cnt(de,160)),de),
+    h('label',{},'Share image (shown when the link is shared)'),prev,
+    h('div',{className:'row'},h('button',{className:'btn light sm',on:{click:()=>picker(false,p=>{sv.image=p[0];prev.src=src(p[0]);markDirty()})}},'Upload image'),
+      h('button',{className:'btn light sm',on:{click:()=>choosePhoto(p=>{sv.image=p;prev.src=src(p);markDirty()})}},'Pick from build photos')))}
+const LEGAL_DOCS=[['privacy','Privacy policy'],['terms','Terms of sale'],['refund','Refund and cancellation policy']];
+function legalTemplate(kind){const b=C.brand||'[Business name]',e=C.email||'[email]',id=C.abn&&C.abn!=='-'?C.abn:'[business ID]',c=C.country||'[country]',d=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  if(kind==='privacy')return `Last updated: ${d}\n\n## Who we are\n${b} (${id}), ${c}. Contact: ${e}.\n\n## What we collect\nWhen you send an enquiry, book a call or place an order we collect your name, email, phone number and the details you write to us. Payments are handled by Stripe; we never see or store your card details.\n\n## Why we use it\n- To answer your enquiry and plan your build or order\n- To send booking and order confirmations\n- To keep records required by accounting law\n\n## Where it is stored\nYour details are stored in our Google account (Google Sheets and Gmail) and, for payments, with Stripe. We do not sell or share your data for marketing.\n\n## How long we keep it\nEnquiries are kept for up to 2 years. Order and payment records are kept as long as accounting law requires.\n\n## Your rights\nYou can ask to see, correct or delete your details at any time by emailing ${e}. You can also complain to your local data protection authority.\n\n## Cookies\nThis site does not use tracking or advertising cookies. Your cart is saved only in your own browser.`;
+  if(kind==='terms')return `Last updated: ${d}\n\n## Seller\n${b} (${id}), ${c}. Contact: ${e}.\n\n## Prices and payment\nPrices are shown on the site in the stated currency. Payment is taken by card through Stripe when you place the order. A build deposit secures your build slot and is deducted from the final price.\n\n## Quotes\nEstimates from the price planner are indicative. The final price is agreed in a written quote after we have seen your vehicle.\n\n## Delivery and timing\nBuild start dates and timelines are agreed in writing. We will tell you straight away if something changes.\n\n## Warranty\nYour statutory consumer rights always apply. Tell us about any fault as soon as you notice it.\n\n## Contact and disputes\nIf something goes wrong, email ${e} first and we will sort it out. These terms follow the law of ${c}.`;
+  return `Last updated: ${d}\n\n## Cancelling an order\nContact ${e} as soon as possible if you want to cancel.\n\n## Build deposits\n- Cancelled more than 30 days before the agreed build start: full refund\n- Cancelled later: we may keep the costs of materials already bought for your build\n\n## Products\nUnused products can be returned within 14 days for a refund. Return shipping is paid by the customer unless the product is faulty.\n\n## How refunds are paid\nRefunds go back to the card you paid with, usually within 5–10 business days.`}
+function legalBox(){if(!C.legal)C.legal={};
+  return h('div',{className:'box'},h('p',{className:'hint'},'These pages are linked in the footer once they have text. Start from a template and adjust it to your business. The templates are a starting point, not legal advice. Have them checked before you take real payments.'),
+    h('p',{className:'hint'},'Formatting: start a line with ## for a heading and with - for a bullet. Leave an empty line between paragraphs.'),
+    ...LEGAL_DOCS.map(([k,label])=>{const ta=h('textarea',{rows:8,value:C.legal[k]||'',on:{input:e=>{C.legal[k]=e.target.value;markDirty()}}});
+      return h('div',{style:'margin-bottom:16px'},h('label',{},label,ta),h('button',{className:'btn light sm',on:{click:()=>{if(ta.value.trim()&&!confirm('Replace the current text with the template?'))return;ta.value=legalTemplate(k);C.legal[k]=ta.value;markDirty()}}},'Fill with starter template'))}))}
 function choosePhoto(cb){
   const all=[...new Set(C.builds.flatMap(b=>b.photos.map(p=>p.src)))];
   const dlg=h('div',{style:'position:fixed;inset:0;background:rgba(20,49,58,.7);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px'});
@@ -357,8 +385,9 @@ function renderPlanner(){
   const sizeNames=()=>P.sizes.map(z=>z.name.replace(/ van$/i,''));
   t.replaceChildren(
     h('h2',{},'Price planner'),
-    h('p',{className:'hint'},'Customers pick options on the homepage and see a price range. Leave a price empty to hide that option for a van size. Prices are in AUD.'),
+    h('p',{className:'hint'},'Customers pick options on the homepage and see a price range. Leave a price empty to hide that option for a van size.'),
     h('div',{className:'box'},
+      h('label',{},'Currency',h('select',{on:{change:e=>{P.currency=e.target.value;markDirty()}}},...['aud','eur','usd','nzd','gbp','sek'].map(c=>h('option',{value:c,selected:(P.currency||'aud')===c},c.toUpperCase())))),
       h('label',{},'Range shown to customers (± %)',h('input',{type:'number',min:0,max:50,value:P.range,on:{input:e=>{P.range=Number(e.target.value)||0;markDirty()}}})),
       field(P,'note','Small print under the estimate',{area:true,rows:2})),
     h('h2',{},'Van sizes'),
@@ -426,7 +455,11 @@ let prevTimer=null,prevFrame=null,prevWide=false;
 function sendPreview(){clearTimeout(prevTimer);prevTimer=setTimeout(()=>{try{prevFrame&&prevFrame.contentWindow.postMessage({type:'kamppis-preview',content:JSON.parse(JSON.stringify(C))},location.origin)}catch(e){}},150)}
 function themeOf(){if(!C.theme)C.theme=JSON.parse(JSON.stringify(DEFAULT_THEME));C.theme.colors=Object.assign({},DEFAULT_THEME.colors,C.theme.colors||{});if(!C.theme.font)C.theme.font=DEFAULT_THEME.font;if(!C.theme.corners)C.theme.corners='round';return C.theme}
 let openSec=null;
-const CUSTOM_TYPES={text:'Text and photo',cards:'Cards (like What we build)',cta:'Call to action banner'};
+const CUSTOM_TYPES={text:'Text and photo',cards:'Cards (like What we build)',cta:'Call to action banner',reviews:'Reviews and testimonials',faq:'FAQ (questions and answers)',gallery:'Photo gallery',prices:'Price list',team:'Team members',contact:'Contact, map and opening hours'};
+const LIST_FIELDS={reviews:{label:'Review',max:12,fields:[['quote','What they said',1],['name','Name (e.g. Jess, Gold Coast)'],['stars','Stars (1–5, leave empty for none)']],blank:{quote:'',name:'',stars:5}},
+  faq:{label:'Question',max:20,fields:[['q','Question'],['a','Answer',1]],blank:{q:'',a:''}},
+  prices:{label:'Price row',max:30,fields:[['name','Name'],['price','Price (e.g. $1,200 or from €49)'],['note','Note (optional)']],blank:{name:'',price:'',note:''}},
+  team:{label:'Person',max:12,fields:[['photo','Photo','photo'],['name','Name'],['role','Role'],['text','Short bio',1]],blank:{photo:'',name:'',role:'',text:''}}};
 function sectionsOf(){const saved=Array.isArray(C.sections)?C.sections:[];return saved.filter(x=>SECTION_LIST.some(d=>d.id===x.id)||x.custom).concat(SECTION_LIST.filter(d=>!saved.some(x=>x.id===d.id)).map(d=>({id:d.id,show:true,bg:''})))}
 function designChanged(){markDirty();sendPreview();drawWarnings()}
 function drawWarnings(){const el=$('dwarn');if(!el)return;const c=themeOf().colors;const checks=[['Main text on the page background',c.ink,c.sand],['Light text on the header and dark sections',c.sand,c.teal],['Button text on buttons',c.ink,c.coral],['Soft text on cards',c.muted,c.card],['Soft text on the page background',c.muted,c.sand]];
@@ -456,6 +489,25 @@ function renderDesign(){
     else if(x.type==='cards'){if(!Array.isArray(x.cards))x.cards=[];parts.push(tin(x,'text','Intro text (optional)',true),
       ...x.cards.map((k,j)=>h('div',{className:'box',style:'background:#fff'},h('div',{className:'itemhead'},h('b',{},'Card '+(j+1)),h('button',{className:'btn danger sm',on:{click:()=>{x.cards.splice(j,1);designChanged();renderDesign()}}},'Delete')),tin(k,'title','Card title'),tin(k,'text','Card text',true))),
       h('button',{className:'btn light sm',style:'margin-bottom:12px',disabled:x.cards.length>=8,on:{click:()=>{x.cards.push({title:'',text:''});designChanged();renderDesign()}}},'+ Add card'))}
+    else if(LIST_FIELDS[x.type]){const L=LIST_FIELDS[x.type];if(!Array.isArray(x.items))x.items=[];if(x.type==='prices')parts.push(tin(x,'text','Intro text (optional)',true));
+      parts.push(...x.items.map((k,j)=>h('div',{className:'box',style:'background:#fff'},
+        h('div',{className:'itemhead'},h('b',{},L.label+' '+(j+1)),h('div',{className:'row'},
+          h('button',{className:'btn light sm',disabled:j===0,on:{click:()=>{[x.items[j-1],x.items[j]]=[x.items[j],x.items[j-1]];designChanged();renderDesign()}}},'↑'),
+          h('button',{className:'btn danger sm',on:{click:()=>{x.items.splice(j,1);designChanged();renderDesign()}}},'Delete'))),
+        ...L.fields.map(([key,label,kind])=>kind==='photo'?h('div',{className:'row',style:'margin-bottom:12px'},k[key]?h('img',{src:src(k[key]),alt:'',style:'width:64px;height:64px;object-fit:cover;border-radius:50%'}):h('span',{className:'hint',style:'margin:0'},'No photo'),
+            h('button',{className:'btn light sm',on:{click:()=>picker(false,paths=>{k[key]=paths[0];designChanged();renderDesign()})}},k[key]?'Change photo':'Add photo')):tin(k,key,label,kind===1)))),
+        h('button',{className:'btn light sm',style:'margin-bottom:12px',disabled:x.items.length>=L.max,on:{click:()=>{x.items.push(Object.assign({},L.blank));designChanged();renderDesign()}}},'+ Add '+L.label.toLowerCase()))}
+    else if(x.type==='gallery'){if(!Array.isArray(x.photos))x.photos=[];parts.push(tin(x,'text','Intro text (optional)',true),
+      h('div',{className:'photos'},...x.photos.map((k,j)=>h('div',{className:'ph'},h('img',{src:src(k.src),alt:''}),
+        h('input',{type:'text',placeholder:'Description',value:k.alt||'',on:{input:e=>{k.alt=e.target.value;designChanged()}}}),
+        h('div',{className:'row'},h('button',{className:'btn light sm',disabled:j===0,on:{click:()=>{[x.photos[j-1],x.photos[j]]=[x.photos[j],x.photos[j-1]];designChanged();renderDesign()}}},'←'),
+          h('button',{className:'btn danger sm',on:{click:()=>{x.photos.splice(j,1);designChanged();renderDesign()}}},'Remove'))))),
+      h('button',{className:'btn light sm',style:'margin-bottom:12px',on:{click:()=>picker(true,paths=>{paths.forEach(p=>x.photos.push({src:p,alt:''}));designChanged();renderDesign()})}},'+ Add photos'))}
+    else if(x.type==='contact'){parts.push(tin(x,'text','Intro text (optional)',true),tin(x,'address','Address'),h('div',{className:'row2'},tin(x,'phone','Phone'),tin(x,'email','Email')),
+      tin(x,'hours','Opening hours (one line per day, e.g. Mon–Fri 8–16)',true),
+      h('label',{className:'check'},h('input',{type:'checkbox',checked:!!x.map,on:{change:e=>{x.map=e.target.checked;designChanged()}}}),'Show a Google map of the address'),
+      h('p',{className:'hint'},'The map comes from Google and may set cookies for visitors. Without it, an "Open in maps" button is still shown.'),
+      h('div',{className:'row2'},tin(x,'instagram','Instagram link'),tin(x,'facebook','Facebook link'),tin(x,'tiktok','TikTok link'),tin(x,'youtube','YouTube link'),tin(x,'linkedin','LinkedIn link')))}
     else{parts.push(tin(x,'text','Text',true),h('div',{className:'row2'},tin(x,'button','Button text'),tin(x,'link','Button link (#quote, https://…, mailto:…)')))}
     parts.push(h('label',{className:'check'},h('input',{type:'checkbox',checked:!!x.menu,on:{change:e=>{x.menu=e.target.checked;designChanged();renderDesign()}}}),'Show in the menu'),
       x.menu?tin(x,'menuLabel','Menu name (optional, uses the title if empty)'):null,
@@ -474,6 +526,8 @@ function renderDesign(){
   const addRow=h('div',{className:'row',style:'margin-top:6px'},addType,h('button',{className:'btn',on:{click:()=>{const id='c_'+Date.now().toString(36);const ty=addType.value;
     const x={id,custom:true,type:ty,show:true,bg:'',eyebrow:'',title:ty==='cta'?'Ready to start your build?':'New section',text:'',menu:false};
     if(ty==='cards')x.cards=[{title:'',text:''},{title:'',text:''},{title:'',text:''}];if(ty==='cta'){x.button='Get a quote';x.link='#quote'}
+    const titles={reviews:'What customers say',faq:'Frequently asked questions',gallery:'Gallery',prices:'Prices',team:'Meet the team',contact:'Find us'};if(titles[ty])x.title=titles[ty];
+    if(LIST_FIELDS[ty])x.items=[Object.assign({},LIST_FIELDS[ty].blank),Object.assign({},LIST_FIELDS[ty].blank)];if(ty==='gallery')x.photos=[];if(ty==='contact'){x.email=C.email||'';x.map=false}
     C.sections.push(x);openSec=id;designChanged();renderDesign()}}},'+ Add section'));
   prevFrame=h('iframe',{src:'index.html?preview=1',loading:'lazy',title:'Site preview',on:{load:sendPreview}});
   const prevBox=h('div',{className:'prev',style:prevWide?'':'max-width:420px'},prevFrame);
@@ -549,16 +603,70 @@ function drawOrders(){
     const check=o.status==='Pending'?h('button',{className:'btn sm',on:{click:async ev=>{ev.target.disabled=true;ev.target.textContent='Checking…';try{const d=await backend({op:'checkOrder',order:o.id});o.status=d.status||o.status;drawOrders()}catch(err){alert(err.message);ev.target.disabled=false;ev.target.textContent='Check payment'}}}},'Check payment'):null;
     return h('div',{className:'enq'+(o.status==='Paid'?' New':'')},
       h('div',{className:'itemhead'},h('b',{},o.id+' · '+o.name),h('span',{className:'pill'},o.status)),
-      h('div',{className:'meta'},fmt(o.created)+' · '+o.email+(o.phone?' · '+o.phone:'')),
+      h('div',{className:'meta'},fmt(o.created)+' · '+(o.email||'email comes with payment')+(o.phone?' · '+o.phone:'')),
       h('p',{},o.items),h('p',{style:'font-weight:700'},'Total: '+Number(o.total).toFixed(2)+' '+o.currency),
       o.note?h('p',{},'Note: '+o.note):null,
-      h('div',{className:'row'},status,check,h('a',{className:'btn light sm',href:'mailto:'+o.email+'?subject='+encodeURIComponent('Your order '+o.id),style:'text-decoration:none;display:inline-flex;align-items:center'},'Email customer')));
+      h('div',{className:'row'},status,check,o.email&&h('a',{className:'btn light sm',href:'mailto:'+o.email+'?subject='+encodeURIComponent('Your order '+o.id),style:'text-decoration:none;display:inline-flex;align-items:center'},'Email customer')));
   };
   const paid=ORD.filter(o=>o.status==='Paid'),rest=ORD.filter(o=>o.status!=='Paid');
   t.replaceChildren(
     h('div',{className:'row',style:'justify-content:space-between;margin-bottom:12px'},h('h2',{style:'margin:0'},'Orders'),h('button',{className:'btn sm',on:{click:loadOrders}},'Refresh')),
     h('p',{className:'hint'},'Paid orders are highlighted. Set them to Done when handled. "Pending" means the customer started paying; tap Check payment to ask Stripe if it went through.'),
     ...(ORD.length?[...paid,...rest].map(card):[h('p',{className:'hint'},'No orders yet.')]));
+}
+
+// ---------- site texts read from index.html (headings, buttons, built-in translations) ----------
+let SITE={ui:[],labels:{},defaults:{}};
+async function loadSiteTexts(){try{const html=await (await fetch('index.html?v='+Date.now())).text();const body=html.slice(html.indexOf('<body>'),html.indexOf('<script>'));
+  const ui=new Set();const labels={};
+  for(const m of body.matchAll(/data-c="([a-z_0-9]+)"[^>]*>([^<]+)</g)){labels[m[1]]=m[2];ui.add(m[2])}
+  for(const m of body.matchAll(/data-t>([^<]+)</g))ui.add(m[1]);
+  for(const m of html.matchAll(/\bt\((['"])(.+?)\1\)/g))ui.add(m[2]);
+  let defaults={};const dm=html.match(/const DEFAULT_UI=(\{.*?\});\n/);if(dm)try{defaults=JSON.parse(dm[1])}catch(e){}
+  SITE={ui:[...ui].filter(x=>!/[{}]$/.test(x)||x.includes('{')),labels,defaults};
+  ['translations','texts'].forEach(n=>{if(!$('tab-'+n).classList.contains('hidden')&&C){n==='texts'?renderTexts():renderTranslations()}})}catch(e){}}
+const LABEL_NAMES={nav_work:'Menu: past builds',nav_planner:'Menu: planner',nav_how:'Menu: how it works',nav_about:'Menu: about',quote_btn:'Get a quote button',hero_cta1:'Top button 1',hero_cta2:'Top button 2',
+  work_eyebrow:'Past builds: small heading',work_title:'Past builds: title',planner_eyebrow:'Planner: small heading',planner_title:'Planner: title',planner_lead:'Planner: intro',
+  builds_eyebrow:'What we build: small heading',builds_title:'What we build: title',how_eyebrow:'How it works: small heading',how_title:'How it works: title',about_eyebrow:'About: small heading',
+  form_van:'Quote form: van field',form_message:'Quote form: message field'};
+function labelsBox(){if(!C.labels)C.labels={};const keys=Object.keys(SITE.labels).length?Object.keys(SITE.labels):Object.keys(LABEL_NAMES);
+  return h('div',{className:'box'},h('p',{className:'hint'},'Change the fixed headings, menu names and buttons. Leave a box empty to use the default (shown in grey).'),
+    h('div',{className:'row2'},...keys.map(k=>h('label',{},LABEL_NAMES[k]||k,h('input',{type:'text',value:C.labels[k]||'',placeholder:SITE.labels[k]||'',on:{input:e=>{C.labels[k]=e.target.value;if(!e.target.value)delete C.labels[k];markDirty()}}})))))}
+// ---------- languages ----------
+const LANGS={en:'English',fi:'Suomi (Finnish)',sv:'Svenska (Swedish)'};
+const TR_SKIP=new Set(['image','src','photo','id','key','size','link','email','phone','formEndpoint','theme','font','currency','type','bg','imgSide','address','instagram','facebook','tiktok','youtube','linkedin','abn','city','i18n','colors','corners','stars']);
+function contentStrings(){const out=new Map();const walk=(o,key,where)=>{if(typeof o==='string'){const v=o.trim();if(!v||TR_SKIP.has(key)||/^(https?:|mailto:|tel:|#|uploads\/|[\w-]+\.(jpe?g|png|webp)$)/i.test(v)||/^[\d\s$€£.,+\-–:%]+$/.test(v))return;if(!out.has(v))out.set(v,where);return}
+  if(Array.isArray(o))o.forEach(x=>walk(x,key,where));else if(o&&typeof o==='object')for(const k in o){if(TR_SKIP.has(k))continue;walk(o[k],k,where||k)}};
+  const order=[['hero','Top of the page'],['labels','Headings and buttons'],['builds','Past builds'],['packages','Packages'],['planner','Price planner'],['shop','Shop'],['quote','Quote section'],['services','What we build'],['steps','How it works'],['about','About me'],['sections','Your own sections'],['seo','Search and sharing'],['legal','Legal pages'],['brand','Basics'],['tagline','Basics'],['country','Basics']];
+  order.forEach(([k,label])=>{if(C[k]!=null)walk(C[k],k,label)});return out}
+let trFilter='',trMissing=false,trLang=null;
+function renderTranslations(){
+  const t=$('tab-translations');if(!C.i18n)C.i18n={};const I=C.i18n;if(!I.default)I.default='en';if(!Array.isArray(I.languages))I.languages=[];if(!I.tr)I.tr={};
+  const others=I.languages.filter(l=>l!==I.default&&LANGS[l]);if(!others.includes(trLang))trLang=others[0]||null;
+  const setup=h('div',{className:'box'},
+    h('label',{},'The main language of your texts',h('select',{on:{change:e=>{I.default=e.target.value;I.languages=I.languages.filter(l=>l!==I.default);markDirty();renderTranslations()}}},...Object.entries(LANGS).map(([k,v])=>h('option',{value:k,selected:I.default===k},v)))),
+    h('label',{},'Extra languages on the site'),
+    h('div',{className:'row'},...Object.entries(LANGS).filter(([k])=>k!==I.default).map(([k,v])=>h('label',{className:'check',style:'margin:0 12px 0 0'},h('input',{type:'checkbox',checked:I.languages.includes(k),on:{change:e=>{I.languages=e.target.checked?[...new Set([...I.languages,k])]:I.languages.filter(l=>l!==k);markDirty();renderTranslations()}}}),v))),
+    h('p',{className:'hint',style:'margin:10px 0 0'},'With extra languages, visitors get a language switch in the menu, and the site picks their phone or browser language automatically. Menu, buttons and form texts already come translated into Finnish and Swedish; your own texts you translate below.'));
+  if(!trLang){t.replaceChildren(h('h2',{},'Languages'),setup);return}
+  const tr=I.tr[trLang]||(I.tr[trLang]={});const defs=(SITE.defaults||{})[trLang]||{};
+  const rows=[];const content=I.default!==trLang?contentStrings():new Map();
+  content.forEach((where,src)=>rows.push({src,where,ui:false}));
+  if(trLang!=='en')SITE.ui.forEach(src=>{if(!content.has(src))rows.push({src,where:'Site buttons and labels (built in)',ui:true})});
+  const missing=r=>!(tr[r.src]||'').trim()&&!(r.ui&&defs[r.src]);
+  const nMiss=rows.filter(missing).length;
+  const list=rows.filter(r=>(!trMissing||missing(r))&&(!trFilter||(r.src+' '+(tr[r.src]||'')).toLowerCase().includes(trFilter.toLowerCase())));
+  let lastWhere='';const items=[];
+  list.slice(0,300).forEach(r=>{if(r.where!==lastWhere){items.push(h('h3',{style:'margin:18px 0 8px;font-size:15px;color:var(--muted)'},r.where));lastWhere=r.where}
+    const long=r.src.length>90||r.src.includes('\n');const inp=h(long?'textarea':'input',Object.assign({value:tr[r.src]||'',placeholder:r.ui&&defs[r.src]?defs[r.src]:'Translation',on:{input:e=>{const v=e.target.value;if(v.trim())tr[r.src]=v;else delete tr[r.src];markDirty()}}},long?{rows:Math.min(10,Math.ceil(r.src.length/70)+1)}:{type:'text'}));
+    items.push(h('div',{className:'box',style:'padding:12px;margin-bottom:8px'+(missing(r)?';border-left:5px solid var(--coral)':'')},h('p',{className:'hint',style:'margin:0 0 6px;white-space:pre-wrap;color:var(--ink)'},r.src),inp))});
+  t.replaceChildren(h('h2',{},'Languages'),setup,
+    h('div',{className:'row',style:'justify-content:space-between;margin:24px 0 8px'},h('h2',{style:'margin:0'},'Translations'),
+      others.length>1?h('select',{style:'width:auto',on:{change:e=>{trLang=e.target.value;renderTranslations()}}},...others.map(l=>h('option',{value:l,selected:l===trLang},LANGS[l]))):h('b',{},LANGS[trLang])),
+    h('p',{className:'hint'},'Write the '+LANGS[trLang].split(' ')[0]+' version under each text. Grey suggestions are built in and used if you leave the box empty. '+(nMiss?nMiss+' text'+(nMiss>1?'s':'')+' still missing (marked in orange); those show in the main language.':'Everything is translated.')+' If you change a main text later, its translation needs updating too.'),
+    h('div',{className:'row',style:'margin-bottom:12px'},h('input',{type:'text',placeholder:'Search',value:trFilter,style:'max-width:260px',on:{input:e=>{trFilter=e.target.value;clearTimeout(window._trT);window._trT=setTimeout(()=>{renderTranslations();const s=$('tab-translations').querySelector('input[placeholder=Search]');s.focus();s.setSelectionRange(s.value.length,s.value.length)},300)}}}),
+      h('label',{className:'check',style:'margin:0'},h('input',{type:'checkbox',checked:trMissing,on:{change:e=>{trMissing=e.target.checked;renderTranslations()}}}),'Only missing')),
+    ...items,list.length>300?h('p',{className:'hint'},'Showing the first 300. Use search to find the rest.'):null);
 }
 function renderAll(){if(!C.about){C.about=JSON.parse(JSON.stringify(DEFAULT_ABOUT));markDirty();setStatus('An About me section has been added under Texts & prices. Read it through, add a photo of yourself if you like, then tap Save & publish.','okmsg')}if(!C.planner){C.planner=JSON.parse(JSON.stringify(DEFAULT_PLANNER));markDirty();setStatus('Your price list has been added to the Price planner. Check it, then tap Save & publish to put it on the site.','okmsg')}if(addStarterDefaults(C.planner)){markDirty();setStatus('Starter prices have been added to the Price planner (small $3,000, medium $5,000, large $10,000). Check them, then tap Save & publish.','okmsg')}if(linkPackages()){markDirty();setStatus('Your packages are now linked to the Price planner: Weekender = small, Coastal = medium, Off-grid = large. Check them, then tap Save & publish.','okmsg')}if(addEssentials(C.planner)){markDirty();setStatus('Essential materials have been added to each van size (small $1,700, medium $2,150, large $2,600). Customers now see labour + materials. Check them, then tap Save & publish.','okmsg')}renderTexts();renderBuilds();renderPlanner();renderDesign();renderShop()}
 
@@ -739,11 +847,11 @@ $('s-tokensave').onclick=async()=>{
 $('s-stripesave').onclick=async()=>{const m=$('s-stripemsg'),k=$('s-stripe').value.trim();if(!k){m.className='err';m.textContent='Paste your Stripe secret key first.';return}
   m.className='hint';m.textContent='Saving…';try{const d=await backend({op:'setStripe',stripe:k});$('s-stripe').value='';m.className='okmsg';m.textContent=d.test?'Test key saved. Try a payment with the card 4242 4242 4242 4242, any future date and any CVC.':'Live key saved. Real payments are on.';ghState()}catch(e){m.className='err';m.textContent='Could not save: '+e.message}};
 $('s-forget').onclick=()=>{if(confirm('Log out on this device?')){['token','repo','branch','enqurl','enqkey'].forEach(LS.del);SS.del('enqkey');fillSettings();$('s-msg').textContent='Logged out on this device.'}};
-function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===n);if(b.dataset.tab===n)b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings'||n==='orders')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='orders')loadOrders();if(n==='settings')fillSettings()}
+function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===n);if(b.dataset.tab===n)b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings'||n==='orders')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='orders')loadOrders();if(n==='translations')renderTranslations();if(n==='settings')fillSettings()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 // the web app URL is already public in the site's content.json (the quote form uses it), so read it from there
 async function autoUrl(){if(LS.get('enqurl'))return;try{const c=await (await fetch('content.json?v='+Date.now())).json();if(c.formEndpoint&&/^https:\/\/script\.google\.com\//.test(c.formEndpoint))LS.set('enqurl',c.formEndpoint)}catch(e){}}
-autoUrl().then(()=>{fillSettings();load()});
+autoUrl().then(()=>{fillSettings();load()});loadSiteTexts();
 </script>
 </body>
 </html>
