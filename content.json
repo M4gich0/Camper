@@ -399,5 +399,76 @@
         "text": "Free FaceTime chat first"
       }
     ]
+  },
+  "theme": {
+    "colors": {
+      "teal": "#0E4A55",
+      "coral": "#F28A5B",
+      "rust": "#C4502F",
+      "sand": "#F6EEE1",
+      "sand2": "#EADBC4",
+      "card": "#FFFBF4",
+      "ink": "#14313A",
+      "muted": "#3E5A61",
+      "mist": "#D7E6E4"
+    },
+    "font": "bricolage",
+    "corners": "round"
+  },
+  "sections": [
+    {
+      "id": "work",
+      "show": true,
+      "bg": ""
+    },
+    {
+      "id": "planner",
+      "show": true,
+      "bg": ""
+    },
+    {
+      "id": "shop",
+      "show": true,
+      "bg": ""
+    },
+    {
+      "id": "quote",
+      "show": true,
+      "bg": ""
+    },
+    {
+      "id": "builds",
+      "show": true,
+      "bg": ""
+    },
+    {
+      "id": "how",
+      "show": true,
+      "bg": ""
+    },
+    {
+      "id": "about",
+      "show": true,
+      "bg": ""
+    }
+  ],
+  "shop": {
+    "enabled": true,
+    "eyebrow": "Book your build",
+    "title": "Secure your build slot",
+    "text": "Pay a deposit to lock in your place in the build calendar. It comes off the final price of your build.",
+    "currency": "aud",
+    "products": [
+      {
+        "id": "deposit",
+        "name": "Build deposit",
+        "price": 500,
+        "text": "Locks in your build slot. Deducted from your final price.",
+        "maxQty": 1,
+        "deposit": true,
+        "show": true,
+        "image": ""
+      }
+    ]
   }
 }
