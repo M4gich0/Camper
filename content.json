@@ -351,6 +351,31 @@
         ]
       },
       {
+        "title": "Pull-out Kitchen",
+        "help": "Drawn out kitchen for outdoor cooking",
+        "type": "one",
+        "options": [
+          {
+            "name": "Basic",
+            "small": 500,
+            "medium": 500,
+            "large": 800
+          },
+          {
+            "name": "Standard",
+            "small": 800,
+            "medium": 800,
+            "large": 1200
+          },
+          {
+            "name": "Pro",
+            "small": "",
+            "medium": 1200,
+            "large": 2000
+          }
+        ]
+      },
+      {
         "title": "Extras",
         "help": "Add as many as you like",
         "type": "many",
@@ -360,12 +385,6 @@
             "small": 800,
             "medium": 1000,
             "large": 1200
-          },
-          {
-            "name": "Pullout kitchen",
-            "small": 500,
-            "medium": 800,
-            "large": 1500
           },
           {
             "name": "Air conditioning",
