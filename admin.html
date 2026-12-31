@@ -17,6 +17,8 @@ header a{color:var(--sand);font-size:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .tabs button{border:0;background:none;padding:10px 14px;border-radius:999px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
 .tabs button.on{background:var(--teal);color:var(--sand)}
+@media (max-width:820px){.tabs{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;gap:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;padding:8px 12px;font-size:14px}.tabs button:last-child{margin-right:40px}}
 main{max-width:900px;margin:0 auto;padding:20px 16px}
 h2{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;margin:28px 0 12px}
 h2:first-child{margin-top:4px}
@@ -737,7 +739,7 @@ $('s-tokensave').onclick=async()=>{
 $('s-stripesave').onclick=async()=>{const m=$('s-stripemsg'),k=$('s-stripe').value.trim();if(!k){m.className='err';m.textContent='Paste your Stripe secret key first.';return}
   m.className='hint';m.textContent='Saving…';try{const d=await backend({op:'setStripe',stripe:k});$('s-stripe').value='';m.className='okmsg';m.textContent=d.test?'Test key saved. Try a payment with the card 4242 4242 4242 4242, any future date and any CVC.':'Live key saved. Real payments are on.';ghState()}catch(e){m.className='err';m.textContent='Could not save: '+e.message}};
 $('s-forget').onclick=()=>{if(confirm('Log out on this device?')){['token','repo','branch','enqurl','enqkey'].forEach(LS.del);SS.del('enqkey');fillSettings();$('s-msg').textContent='Logged out on this device.'}};
-function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings'||n==='orders')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='orders')loadOrders();if(n==='settings')fillSettings()}
+function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===n);if(b.dataset.tab===n)b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+n));$('savebar').classList.toggle('hidden',(n==='enquiries'||n==='bookings'||n==='orders')&&!dirty);if(n==='enquiries')loadEnq();if(n==='bookings')loadBookings();if(n==='orders')loadOrders();if(n==='settings')fillSettings()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 // the web app URL is already public in the site's content.json (the quote form uses it), so read it from there
 async function autoUrl(){if(LS.get('enqurl'))return;try{const c=await (await fetch('content.json?v='+Date.now())).json();if(c.formEndpoint&&/^https:\/\/script\.google\.com\//.test(c.formEndpoint))LS.set('enqurl',c.formEndpoint)}catch(e){}}
