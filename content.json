@@ -354,7 +354,7 @@
         "options": [
           {
             "name": "Roof air vent",
-            "small": 800,
+            "small": "",
             "medium": 1000,
             "large": 1200
           },
